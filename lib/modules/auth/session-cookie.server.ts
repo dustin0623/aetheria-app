@@ -7,6 +7,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { issueSession, verifySession, type SessionClaims } from "./session.server";
+import { config } from "../../config/config";
 
 export const SESSION_COOKIE_NAME = "mareth_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -16,7 +17,7 @@ export function writeSessionCookie(
   payload: { wallet: string; username: string },
 ): string {
   const token = issueSession(payload);
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = config.isProduction ? "; Secure" : "";
   res.setHeader(
     "Set-Cookie",
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}${secure}`,

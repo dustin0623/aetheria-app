@@ -8,10 +8,12 @@
  *   2. Atomic player update (balance guard); null result → insufficient balance.
  *   3. Append a `stake-log` row (unique on `(requestId, action)` for idempotency).
  */
-import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  getPlayerBalances,
+  moveScrapToStake,
+} from "../../modules/players/repository.server";
 import { isValidAmount } from "../../modules/staking/logic";
-import { StakeLogModel } from "../../modules/staking/models.server";
+import { insertStakeLog } from "../../modules/staking/stake-log.repository.server";
 
 export interface StakeInput {
   requestId: string;
@@ -35,29 +37,10 @@ export async function execute(rawInput: unknown): Promise<StakeResult> {
   const input = rawInput as StakeInput;
   if (!isValidAmount(input.amount)) return { status: "invalid-amount" };
 
-  await connectDatabase();
-
-  const updated = await PlayerModel.findOneAndUpdate(
-    {
-      wallet: input.wallet,
-      accessRevoked: false,
-      scrap: { $gte: input.amount },
-    },
-    {
-      $inc: {
-        scrap: -input.amount,
-        hiveEngineStake: input.amount,
-        version: 1,
-      },
-    },
-    { new: true },
-  ).lean<{ scrap: number; hiveEngineStake: number }>();
+  const updated = await moveScrapToStake(input.wallet, input.amount);
 
   if (!updated) {
-    const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-      scrap: number;
-      accessRevoked: boolean;
-    }>();
+    const player = await getPlayerBalances(input.wallet);
     if (!player) return { status: "unknown-player" };
     if (player.accessRevoked) return { status: "access-revoked" };
     return {
@@ -67,7 +50,7 @@ export async function execute(rawInput: unknown): Promise<StakeResult> {
     };
   }
 
-  await StakeLogModel.create({
+  await insertStakeLog({
     requestId: input.requestId,
     wallet: input.wallet,
     action: "stake",
@@ -76,8 +59,6 @@ export async function execute(rawInput: unknown): Promise<StakeResult> {
     newScrap: updated.scrap,
     availableAt: null,
     time: new Date(),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err; // dispatcher retry — already logged
   });
 
   return {

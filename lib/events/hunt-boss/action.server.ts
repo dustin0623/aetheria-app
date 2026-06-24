@@ -17,8 +17,7 @@
  * document (NFT mint flow lands in Phase 8). Every outcome is mirrored
  * to `hunt_logs` for replay/audit.
  */
-import { connectDatabase } from "../../config/database";
-import { HuntLogModel } from "../../modules/hunt-logs/model.server";
+import { insertHuntLog } from "../../modules/hunt-logs/repository.server";
 import {
   HUNT_XP_REWARD,
   TRENCH_COOLDOWN_MS,
@@ -29,8 +28,13 @@ import {
   resolveHunt,
   type TrenchName,
 } from "../../modules/hunts/logic";
-import { PlayerModel } from "../../modules/players/model.server";
-import { ShardModel } from "../../modules/shards/model.server";
+import {
+  findPlayerDoc,
+  incrementConsumable,
+  reserveExistingTrenchHunt,
+  reserveNewTrenchHunt,
+} from "../../modules/players/repository.server";
+import { incrementShards } from "../../modules/shards/repository.server";
 import type { PlayerDoc } from "../../modules/players/types";
 
 export interface HuntBossInput {
@@ -85,11 +89,7 @@ export async function execute(input: HuntBossInput): Promise<HuntBossResult> {
   }
   const cfg = TRENCH_CONFIG[trench];
 
-  await connectDatabase();
-
-  const player = await PlayerModel.findOne({
-    wallet: input.wallet,
-  }).lean<PlayerDoc>();
+  const player = await findPlayerDoc(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
@@ -120,51 +120,25 @@ export async function execute(input: HuntBossInput): Promise<HuntBossResult> {
 
   // Stage 1: atomic cooldown reservation. Filter on biolumen + cooldown
   // expiry so concurrent hunts at the same moment cannot both succeed.
-  let reserved = null as PlayerDoc | null;
+  let reserved: PlayerDoc | null;
 
   if (existing) {
-    reserved = await PlayerModel.findOneAndUpdate(
-      {
-        wallet: input.wallet,
-        biolumen: { $gte: cfg.biolumen },
-        boss_data: {
-          $elemMatch: {
-            name: trench,
-            lastBattle: { $lte: now - TRENCH_COOLDOWN_MS },
-          },
-        },
-      },
-      {
-        $inc: {
-          biolumen: -cfg.biolumen,
-          experience: HUNT_XP_REWARD,
-        },
-        $set: {
-          last_upgrade_time: now,
-          "boss_data.$.lastBattle": now,
-        },
-      },
-      { new: true },
-    ).lean<PlayerDoc>();
+    reserved = await reserveExistingTrenchHunt({
+      wallet: input.wallet,
+      trench,
+      biolumenCost: cfg.biolumen,
+      xpReward: HUNT_XP_REWARD,
+      now,
+      cooldownMs: TRENCH_COOLDOWN_MS,
+    });
   } else {
-    reserved = await PlayerModel.findOneAndUpdate(
-      {
-        wallet: input.wallet,
-        biolumen: { $gte: cfg.biolumen },
-        "boss_data.name": { $ne: trench },
-      },
-      {
-        $inc: {
-          biolumen: -cfg.biolumen,
-          experience: HUNT_XP_REWARD,
-        },
-        $set: { last_upgrade_time: now },
-        $push: {
-          boss_data: { name: trench, level: 1, lastBattle: now },
-        },
-      },
-      { new: true },
-    ).lean<PlayerDoc>();
+    reserved = await reserveNewTrenchHunt({
+      wallet: input.wallet,
+      trench,
+      biolumenCost: cfg.biolumen,
+      xpReward: HUNT_XP_REWARD,
+      now,
+    });
   }
 
   if (!reserved) {
@@ -192,10 +166,10 @@ export async function execute(input: HuntBossInput): Promise<HuntBossResult> {
   if (outcome.kind === "miss") {
     rarityLabel = outcome.rarity;
     shardsAwarded = outcome.shards;
-    await ShardModel.updateOne(
-      { wallet: input.wallet, type: `${outcome.rarity}_shards` },
-      { $inc: { amount: outcome.shards } },
-      { upsert: true },
+    await incrementShards(
+      input.wallet,
+      `${outcome.rarity}_shards`,
+      outcome.shards,
     );
   } else {
     rarityLabel = outcome.drop.rarity;
@@ -208,17 +182,14 @@ export async function execute(input: HuntBossInput): Promise<HuntBossResult> {
         outcome.drop.type === "focus" ||
         outcome.drop.type === "protection"
       ) {
-        await PlayerModel.updateOne(
-          { wallet: input.wallet },
-          { $inc: { [`consumables.${outcome.drop.type}`]: 1 } },
-        );
+        await incrementConsumable(input.wallet, outcome.drop.type, 1);
       }
     }
     // Crates: counted in `hunt_logs`; crate inventory + open flow ships
     // alongside the NFT pipeline in Phase 8.
   }
 
-  await HuntLogModel.create({
+  await insertHuntLog({
     requestId: input.requestId,
     wallet: input.wallet,
     trench,

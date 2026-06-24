@@ -16,6 +16,7 @@
  * ownership via signature passes. This lets real sign-in work out of the box
  * before a $PEARL mint is deployed; set GATE_TOKEN_MINT to switch it on.
  */
+import { config } from "../../config/config";
 
 export interface GateResult {
   passed: boolean;
@@ -25,23 +26,15 @@ export interface GateResult {
   enforced: boolean;
 }
 
-function readEnv(name: string): string | undefined {
-  const v = process.env[name];
-  return v && v.length > 0 ? v : undefined;
-}
-
 export async function checkGateToken(wallet: string): Promise<GateResult> {
-  const mint =
-    readEnv("GATE_TOKEN_MINT") ??
-    readEnv("PEARL_MINT") ??
-    readEnv("TOKEN_CONTRACT_ADDRESS");
-  const minimum = Number(readEnv("GATE_TOKEN_MINIMUM") ?? "1000");
+  const mint = config.gateTokenMint;
+  const minimum = config.gateTokenMinimum;
 
   if (!mint) {
     return { passed: true, uiAmount: 0, minimum, enforced: false };
   }
 
-  const rpc = readEnv("SOLANA_RPC_URL") ?? "https://api.mainnet-beta.solana.com";
+  const rpc = config.solanaRpcUrl;
 
   const res = await fetch(rpc, {
     method: "POST",

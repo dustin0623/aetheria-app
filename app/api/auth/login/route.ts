@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { execute } from "@lib/events/login-player/action.server";
 import type { SiwsChallenge } from "@lib/modules/auth/signature";
+import { config } from "@lib/config/config";
 
 export async function POST(req: Request) {
   const { challenge, signatureBase58 } = (await req.json()) as {
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     cookieStore.set("mareth_session", result.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: config.isProduction,
       maxAge: 60 * 60 * 24 * 7,
       path: "/",
     });

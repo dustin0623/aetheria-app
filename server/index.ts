@@ -8,14 +8,15 @@
  *   3. Worker        — scheduled jobs (gate-sweep, lb-rewards, price-oracle)
  */
 import { WebSocketServer } from "ws";
+import { config } from "../lib/config/config";
 import { startApi } from "./api/index";
 import { startScheduler } from "./worker/scheduler";
 import { runGateSweep } from "./worker/jobs/gate-sweep";
 import { runLbRewards } from "./worker/jobs/lb-rewards";
 
 // ─── Config ────────────────────────────────────────────────────────────────
-const API_PORT = Number(process.env.API_PORT ?? 8787);
-const WS_PORT = Number(process.env.WS_PORT ?? 8788);
+const API_PORT = config.apiPort;
+const WS_PORT = config.wsPort;
 
 // ─── 1. HTTP API ────────────────────────────────────────────────────────────
 async function bootApi() {
