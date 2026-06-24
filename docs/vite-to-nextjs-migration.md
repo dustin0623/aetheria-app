@@ -572,8 +572,21 @@ The `/server` directory continues to run as a completely separate Node.js proces
   - `app/game/quests/page.tsx` — daily missions page (from `src/routes/game/quests.tsx`).
   - `app/game/market/page.tsx` — marketplace (from `src/routes/game/market.tsx`).
   - `app/game/abyss/page.tsx` — trench boss carousel (from `src/routes/game/abyss.tsx`).
-- [ ] Step 10 — Move `src/components/` → `components/`
-- [ ] Step 11 — Move `src/hooks/` → `hooks/`
+- [x] Step 10 — Move `src/components/` → `components/`
+  - All `src/components/ui/*.tsx` files copied to `components/ui/` (44 files; `button.tsx` and `sonner.tsx` already present were skipped).
+  - `components/game/GameShell.tsx` — rewrote `Link`/`useNavigate` from TanStack → `next/link` and `useRouter`/`usePathname` from `next/navigation`; active-link detection uses `usePathname`; `useAuth` import updated to `@/components/providers/auth-provider`; added `"use client"`.
+  - `components/game/ShopDialog.tsx` — replaced Vite asset imports with `/assets/` public paths; swapped `<img>` for `next/image`; added `"use client"`.
+  - `components/markdown-renderer.tsx` — copied verbatim (no router or browser APIs; server-component safe).
+- [x] Step 11 — Move `src/hooks/` → `hooks/`
+  - `hooks/use-mobile.tsx` — copied with `"use client"` directive added.
 - [ ] Step 12 — (Optional) Replace fetch with Server Actions
-- [ ] Step 13 — Remove Vite artifacts
-- [ ] Step 14 — Update `.env.example`
+- [x] Step 13 — Remove Vite artifacts
+  - Deleted: `vite.config.ts`, `src/main.tsx`, `src/router.tsx`, `src/routeTree.gen.ts`.
+  - Deleted: all of `src/routes/` (all pages now live in `app/`), all of `src/providers/` (now in `components/providers/`).
+  - Removed `dev:vite`, `build:vite`, `preview` scripts from `package.json`.
+  - Removed from `package.json` dependencies/devDependencies: `@tailwindcss/vite`, `@vitejs/plugin-react`, `vite`, `vite-tsconfig-paths`, `@tanstack/router-plugin`, `@tanstack/router-devtools`.
+- [x] Step 14 — Update `.env.example`
+  - Renamed copy instruction to `.env.local` (Next.js convention).
+  - Replaced `VITE_SOLANA_RPC_URL` with `NEXT_PUBLIC_SOLANA_RPC_URL`.
+  - Replaced `APP_WS_URL` with `NEXT_PUBLIC_WS_URL`.
+  - Removed `APP_API_URL` and `API_PORT` (auth now handled by Next.js Route Handlers; no separate Express API port needed for auth).
