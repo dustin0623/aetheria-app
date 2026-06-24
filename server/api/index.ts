@@ -17,19 +17,16 @@ import cookieParser from "cookie-parser";
 import swaggerJsdoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
 import { config } from "../../lib/config/config";
-import { verifySession } from "../../lib/modules/auth/session.server";
-import { checkGateToken } from "../../lib/modules/auth/gate-check.server";
+import { checkGateToken } from "../../lib/shared/auth/gate-check.server";
 import { execute as loginExecute } from "../../lib/events/login-player/action.server";
 import { execute as claimExecute } from "../../lib/events/claim-username/action.server";
-import {
-  findPlayerByWallet,
-  touchLogin,
-} from "../../lib/modules/players/repository.server";
+import { execute as getPlayerSession } from "../../lib/events/get-player-session/action.server";
+import { execute as touchLoginExecute } from "../../lib/events/touch-login/action.server";
 import {
   generateNonce,
   buildChallengeMessage,
   type SiwsChallenge,
-} from "../../lib/modules/auth/signature";
+} from "../../lib/shared/auth/signature";
 
 const SESSION_COOKIE = "aetheria_session";
 const COOKIE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -273,7 +270,7 @@ export function createApiApp() {
       const result = await loginExecute({ challenge, signatureBase58 });
       if (result.status === "ok") {
         setSession(res, result.token);
-        await touchLogin(result.profile.wallet);
+        await touchLoginExecute(result.profile.wallet);
       }
       res.json(result);
     } catch (err) {
@@ -355,15 +352,12 @@ export function createApiApp() {
    */
   app.get("/api/auth/me", async (req, res) => {
     const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
-    if (!token) return void res.status(401).json({ error: "no session" });
-
-    const claims = verifySession(token);
-    if (!claims) return void res.status(401).json({ error: "invalid session" });
-
     try {
-      const profile = await findPlayerByWallet(claims.wallet);
-      if (!profile) return void res.status(401).json({ error: "player not found" });
-      res.json(profile);
+      const result = await getPlayerSession(token);
+      if (result.status === "no-token") return void res.status(401).json({ error: "no session" });
+      if (result.status === "invalid-token") return void res.status(401).json({ error: "invalid session" });
+      if (result.status === "player-not-found") return void res.status(401).json({ error: "player not found" });
+      res.json(result.profile);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
     }
