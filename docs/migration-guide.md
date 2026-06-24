@@ -52,7 +52,7 @@ project/
 
 ---
 
-## Step 1 — Install All Dependencies
+## ~~Step 1 — Install All Dependencies~~ ✅ DONE
 
 The current project only has `@tanstack/react-router` and bare React. Install
 everything from `reference/aetheria/package.json` that is not Supabase-related.
@@ -151,7 +151,7 @@ pnpm add -D \
 
 ---
 
-## Step 2 — Update `package.json` Scripts
+## ~~Step 2 — Update `package.json` Scripts~~ ✅ DONE
 
 Add the following scripts. The `server:start` script is the single entry point
 for the entire standalone Node server (WebSocket + API + worker scheduler).

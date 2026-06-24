@@ -6,7 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server:start": "tsx server/index.ts",
+    "server:worker": "tsx server/worker/index.ts",
+    "server:api": "tsx server/api/index.ts",
+    "server:ws": "tsx server/aetheria-smart-contract/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
