@@ -1,45 +1,44 @@
 /**
- * httpOnly session cookie helpers — server-only.
+ * httpOnly session cookie helpers — Node.js http server.
  *
  * The session JWT lives in a Secure / HttpOnly / SameSite=Lax cookie named
  * `mareth_session`. The browser cannot read it directly; client code calls
- * the `me()` server function to learn whether a session exists.
+ * the `me()` function to learn whether a session exists via GET /auth/me.
  */
-import {
-  setCookie,
-  getCookie,
-  deleteCookie,
-} from "@tanstack/react-start/server";
-import {
-  issueSession,
-  verifySession,
-  SESSION_MAX_AGE,
-  type SessionClaims,
-} from "./session-token.server";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { issueSession, verifySession, type SessionClaims } from "./session.server";
 
 export const SESSION_COOKIE_NAME = "mareth_session";
+export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
-export async function writeSessionCookie(payload: {
-  wallet: string;
-  username?: string;
-}): Promise<string> {
-  const token = await issueSession(payload);
-  setCookie(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE,
-  });
+export function writeSessionCookie(
+  res: ServerResponse,
+  payload: { wallet: string; username: string },
+): string {
+  const token = issueSession(payload);
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}${secure}`,
+  );
   return token;
 }
 
-export function clearSessionCookie(): void {
-  deleteCookie(SESSION_COOKIE_NAME, { path: "/" });
+export function clearSessionCookie(res: ServerResponse): void {
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+  );
 }
 
-export async function readSessionCookie(): Promise<SessionClaims | null> {
-  const token = getCookie(SESSION_COOKIE_NAME);
-  if (!token) return null;
-  return verifySession(token);
+export function readSessionCookie(req: IncomingMessage): SessionClaims | null {
+  const header = req.headers.cookie ?? "";
+  for (const part of header.split(";")) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k.trim() === SESSION_COOKIE_NAME) {
+      const token = decodeURIComponent(rest.join("=").trim());
+      return verifySession(token);
+    }
+  }
+  return null;
 }

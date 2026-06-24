@@ -6,7 +6,7 @@
 import type { Challenge } from "./-login.functions";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
+const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
 
 export type ClaimUsernameResult =
   | { status: "ok"; profile: PublicPlayerProfile }
@@ -21,7 +21,7 @@ export async function claimUsername(data: {
   signatureBase58: string;
   username: string;
 }): Promise<ClaimUsernameResult> {
-  const res = await fetch(`${API_BASE}/auth/claim-username`, {
+  const res = await fetch(`${API_BASE}/api/auth/claim-username`, {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json" },

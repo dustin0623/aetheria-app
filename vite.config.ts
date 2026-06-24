@@ -36,5 +36,6 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, './src') },
     dedupe: ['react', 'react-dom'],
   },
+  envPrefix: ['VITE_', 'APP_'],
   server: { port: 3000 },
 })

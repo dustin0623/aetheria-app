@@ -49,16 +49,12 @@ function LoginPage() {
         return;
       }
       setPhase("signing-in");
-      const challenge = await issueChallenge({
-        data: { wallet, domain: window.location.host },
-      });
+      const challenge = issueChallenge(wallet);
       const message = buildChallengeMessage(challenge);
       const sigBytes = await signMessage(new TextEncoder().encode(message));
       const signatureBase58 = bs58.encode(sigBytes);
 
-      const result = await loginPlayer({
-        data: { challenge, signatureBase58 },
-      });
+      const result = await loginPlayer({ challenge, signatureBase58 });
 
       if (result.status === "ok") {
         setProfile({
@@ -109,7 +105,7 @@ function LoginPage() {
 
     try {
       setPhase("checking-gate");
-      const gate = await checkWalletGate({ data: { wallet: walletAddress } });
+      const gate = await checkWalletGate(walletAddress);
       if (!gate.passed) {
         setGateInfo({ uiAmount: gate.uiAmount, minimum: gate.minimum });
         setError(
@@ -140,16 +136,12 @@ function LoginPage() {
         setPhase("error");
         return;
       }
-      const challenge = await issueChallenge({
-        data: { wallet: walletAddress, domain: window.location.host },
-      });
+      const challenge = issueChallenge(walletAddress);
       const message = buildChallengeMessage(challenge);
       const sigBytes = await signMessage(new TextEncoder().encode(message));
       const signatureBase58 = bs58.encode(sigBytes);
 
-      const result = await claimUsername({
-        data: { challenge, signatureBase58, username },
-      });
+      const result = await claimUsername({ challenge, signatureBase58, username });
       if (result.status === "ok" || result.status === "wallet-already-claimed") {
         setProfile({
           wallet: result.profile.wallet,

@@ -4,10 +4,10 @@
  */
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
+const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
 
 export async function me(): Promise<PublicPlayerProfile | null> {
-  const res = await fetch(`${API_BASE}/auth/me`, {
+  const res = await fetch(`${API_BASE}/api/auth/me`, {
     method: "GET",
     credentials: "include",
   });

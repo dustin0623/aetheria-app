@@ -7,8 +7,8 @@
  *   2. WebSocket     — aetheria-smart-contract game server
  *   3. Worker        — scheduled jobs (gate-sweep, lb-rewards, price-oracle)
  */
-import { createServer as createHttpServer } from "node:http";
 import { WebSocketServer } from "ws";
+import { startApi } from "./api/index";
 import { startScheduler } from "./worker/scheduler";
 import { runGateSweep } from "./worker/jobs/gate-sweep";
 import { runLbRewards } from "./worker/jobs/lb-rewards";
@@ -18,40 +18,8 @@ const API_PORT = Number(process.env.API_PORT ?? 8787);
 const WS_PORT = Number(process.env.WS_PORT ?? 8788);
 
 // ─── 1. HTTP API ────────────────────────────────────────────────────────────
-function startApi() {
-  const server = createHttpServer((req, res) => {
-    // Health check
-    if (req.method === "GET" && req.url === "/health") {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", service: "aetheria-api" }));
-      return;
-    }
-
-    // Helius webhook — deposit watcher
-    if (req.method === "POST" && req.url === "/webhooks/helius") {
-      let body = "";
-      req.on("data", (chunk) => (body += chunk));
-      req.on("end", () => {
-        try {
-          const payload = JSON.parse(body);
-          console.log("[api] helius webhook received", payload?.length ?? 0, "events");
-          // TODO: hand off to server/aetheria-smart-contract/lib/webhooks.ts
-        } catch (err) {
-          console.error("[api] helius webhook parse error:", err);
-        }
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true }));
-      });
-      return;
-    }
-
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "not found" }));
-  });
-
-  server.listen(API_PORT, () => {
-    console.log(`[api] HTTP API listening on :${API_PORT}`);
-  });
+async function bootApi() {
+  await startApi(API_PORT);
 }
 
 // ─── 2. WebSocket game server ───────────────────────────────────────────────
@@ -117,7 +85,7 @@ function startWorker() {
 // ─── Boot ───────────────────────────────────────────────────────────────────
 async function main() {
   console.log("[server] booting aetheria server...");
-  startApi();
+  await bootApi();
   startWs();
   startWorker();
   console.log("[server] all subsystems started");

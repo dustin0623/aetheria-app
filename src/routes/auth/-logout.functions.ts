@@ -1,10 +1,10 @@
 /**
  * Logout — calls the API to clear the httpOnly session cookie.
  */
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
+const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
 
 export async function logout(): Promise<{ ok: true }> {
-  const res = await fetch(`${API_BASE}/auth/logout`, {
+  const res = await fetch(`${API_BASE}/api/auth/logout`, {
     method: "POST",
     credentials: "include",
   });
