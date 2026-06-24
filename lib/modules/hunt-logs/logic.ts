@@ -1,5 +1,5 @@
 /**
- * Phase 7 — Abyssal Hunts (Boss Fights) math.
+ * Abyssal Hunts (Boss Fights) math.
  *
  * Pure functions only. Trench config, hit/miss resolution, mintCrate
  * drop-table rolling, and the player-level / cooldown gates live here.
@@ -165,7 +165,7 @@ export function checkHuntPrereqs(input: HuntPrereqInput): HuntPrereqResult {
 }
 
 // ---------------------------------------------------------------------------
-// Phase D — Aetheria dungeon catalog (15 dungeons across 5 Realms).
+// Aetheria dungeon catalog (15 dungeons across 5 Realms).
 // Maps each themed dungeon onto an existing trench + adds a realm-favor gate.
 // Tier mapping: T1→Tidewreck, T2→Lumengrove, T3→Voidshelf, T4→Cradle,
 // T5→Sunspire. Favor gates: T1:0, T2:25, T3:75, T4:150, T5:250.

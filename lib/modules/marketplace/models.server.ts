@@ -14,7 +14,7 @@
  */
 import mongoose, { Schema, type Model } from "mongoose";
 
-import type { ListingKind } from "./logic";
+import type { ListingKind } from "../marketplace-logs/logic";
 
 export const MARKET_SUBDOC = {
   listed: { type: Boolean, default: false },

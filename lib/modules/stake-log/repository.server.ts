@@ -1,7 +1,7 @@
 /**
  * Only place that touches the stake-log collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { StakeLogModel, type StakeAction } from "./model.server";
 
 /**

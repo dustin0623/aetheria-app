@@ -6,8 +6,8 @@
 import { Types } from "mongoose";
 
 import { connectDatabase } from "../../config/database";
-import type { CrateRarity, ItemRarity, ItemType } from "./crate-loot";
-import type { AttributeSet } from "./crate-loot";
+import type { CrateRarity, ItemRarity, ItemType } from "../crates/logic";
+import type { AttributeSet } from "../crates/logic";
 import {
   CrateCountModel,
   CrateModel,

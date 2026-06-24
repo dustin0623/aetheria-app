@@ -1,5 +1,5 @@
 /**
- * Phase 8 — Pure crate → item → salvage math.
+ * Pure crate → item → salvage math.
  *
  * Ported verbatim from TerraCore `services/nft/lib/crate-loot.js`
  * (see `reference/TerraCore-Smart-Contract/services/nft/lib/crate-loot.js`).

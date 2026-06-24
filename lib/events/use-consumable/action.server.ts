@@ -2,7 +2,7 @@
  * Event: use-consumable (Phase 11)
  *
  * Decrements one stacked consumable and applies its side effect. The
- * effect table lives in `lib/modules/marketplace/consumables.ts` —
+ * effect table lives in `lib/modules/consumables/consumables.ts` —
  * adding a new consumable means adding one table entry, no event-handler
  * changes. `battle_buff` is the only entry that drops into a custom
  * branch (resets every boss cooldown via a `boss_data.$[]` write).
@@ -13,7 +13,7 @@ import {
   consumableStorageType,
   isConsumableKey,
   type ConsumableKey,
-} from "../../modules/marketplace/consumables";
+} from "../../modules/consumables/consumables";
 import { burnOneConsumable } from "../../modules/consumables/repository.server";
 import {
   applyConsumableEffect,

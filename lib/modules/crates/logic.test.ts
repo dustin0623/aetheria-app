@@ -7,7 +7,7 @@ import {
   rollItemAttributes,
   rollItemRarity,
   salvageValue,
-} from "./crate-loot";
+} from "./logic";
 
 describe("rollItemRarity — common crate ladder", () => {
   it.each([

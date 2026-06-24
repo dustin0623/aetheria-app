@@ -1,8 +1,8 @@
 /**
  * Only place that touches the nft-drops collection.
  */
-import { connectDatabase } from "../config/database";
-import type { CrateRarity } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { CrateRarity } from "../crates/logic";
 import { NftDropModel } from "./model.server";
 
 export async function insertNftDrop(doc: {

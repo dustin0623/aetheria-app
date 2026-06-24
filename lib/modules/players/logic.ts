@@ -1,5 +1,5 @@
 /**
- * Phase 4 — Stat upgrade cost formulas (verbatim from TerraCore `upgrades.js`).
+ * Stat upgrade cost formulas (verbatim from TerraCore `upgrades.js`).
  * Pure logic, no DB. All numbers in PEARL (the in-game `players.scrap` field).
  */
 

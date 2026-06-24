@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { QuestType } from "../quests/loot";
+import type { QuestType } from "../quest-log/loot";
 
 export interface BoardSlot {
   quest_type: QuestType;

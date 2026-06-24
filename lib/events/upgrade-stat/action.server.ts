@@ -13,7 +13,7 @@ import {
   applyUpgradeStat,
   findPlayerByWallet,
 } from "../../modules/players/repository.server";
-import { quoteUpgrade, type UpgradeStat } from "../../modules/upgrades/logic";
+import { quoteUpgrade, type UpgradeStat } from "../../modules/players/logic";
 
 export interface UpgradeStatInput {
   wallet: string;

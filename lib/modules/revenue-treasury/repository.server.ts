@@ -1,7 +1,7 @@
 /**
  * Only place that touches the revenue-treasury collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { RevenueTreasuryModel, type RevenueSource } from "./model.server";
 
 /**

@@ -11,8 +11,8 @@ import mongoose from "mongoose";
 import seedrandom from "seedrandom";
 
 import { connectDatabase } from "../../config/database";
-import type { QuestType } from "./loot";
-import { createBoard, findBoardByDate } from "../quest-board/repository.server";
+import type { QuestType } from "../quest-log/loot";
+import { createBoard, findBoardByDate } from "./repository.server";
 import { findQuestTemplatesByTypeAndTier } from "../quest-templates/repository.server";
 
 export const QUEST_TYPES: QuestType[] = [

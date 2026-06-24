@@ -10,9 +10,9 @@ import {
   buildChallengeMessage,
   verifySolanaSignature,
   type SiwsChallenge,
-} from "../../modules/auth/signature";
-import { checkGateToken } from "../../modules/auth/gate-check.server";
-import { issueSession } from "../../modules/auth/session.server";
+} from "../../shared/auth/signature";
+import { checkGateToken } from "../../shared/auth/gate-check.server";
+import { issueSession } from "../../shared/auth/session.server";
 import {
   findPlayerByWallet,
   setAccessRevoked,

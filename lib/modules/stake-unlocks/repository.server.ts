@@ -1,7 +1,7 @@
 /**
  * Only place that touches the stake-unlocks collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { StakeUnlockModel } from "./model.server";
 
 export interface UnlockSummary {

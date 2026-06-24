@@ -8,7 +8,7 @@
  *   Epic      → ceil(35 / scrap_usd) PEARL  (target $35)
  *   Legendary → not purchasable, drop-only
  */
-import type { CrateRarity } from "./crate-loot";
+import type { CrateRarity } from "./logic";
 
 export interface PriceFeed {
   /** PEARL price of a common chest (dynamic, set by oracle). */

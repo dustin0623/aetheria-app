@@ -1,8 +1,8 @@
 /**
  * Only place that touches the item-templates collection.
  */
-import { connectDatabase } from "../config/database";
-import type { ItemType } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { ItemType } from "../crates/logic";
 import { ItemTemplateModel, type ItemTemplateDoc } from "./model.server";
 
 export async function findItemTemplateById(

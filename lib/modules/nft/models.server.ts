@@ -18,7 +18,7 @@
  *   price-feed      — chest price oracle ({ key: 'live', ... })
  */
 import mongoose, { Schema, type Model } from "mongoose";
-import type { AttributeSet, CrateRarity, ItemRarity, ItemType } from "./crate-loot";
+import type { AttributeSet, CrateRarity, ItemRarity, ItemType } from "../crates/logic";
 
 const ATTR_SCHEMA = {
   damage: { type: Number, default: 0 },

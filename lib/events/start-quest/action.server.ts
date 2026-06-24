@@ -20,7 +20,7 @@ import {
 import {
   ensureBoardForToday,
   todayUtcDate,
-} from "../../modules/quests/board.server";
+} from "../../modules/quest-board/board.server";
 import {
   EMPTY_RELICS,
   ITEM_ONLY_STATS,
@@ -31,13 +31,13 @@ import {
   TIER_LEVEL_REQ,
   getItemAttributeBonus,
   tierStatReq,
-} from "../../modules/quests/logic";
-import type { QuestType, Rarity } from "../../modules/quests/loot";
+} from "../../modules/active-quests/logic";
+import type { QuestType, Rarity } from "../../modules/quest-log/loot";
 import { countQuestTemplates, findQuestTemplateById } from "../../modules/quest-templates/repository.server";
 import { createActiveQuest, findActiveQuestBySlot } from "../../modules/active-quests/repository.server";
 import { findBoardByDate } from "../../modules/quest-board/repository.server";
 import { insertQuestLog } from "../../modules/quest-log/repository.server";
-import { seedQuestTemplates } from "../../modules/quests/seed.server";
+import { seedQuestTemplates } from "../../modules/quest-templates/seed.server";
 
 export interface StartQuestInput {
   requestId: string;

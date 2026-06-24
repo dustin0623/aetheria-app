@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { QuestType, Rarity } from "../quests/loot";
-import type { ItemSlot, QuestTypeMap } from "../quests/logic";
+import type { QuestType, Rarity } from "../quest-log/loot";
+import type { ItemSlot, QuestTypeMap } from "./logic";
 
 export interface ActiveQuestDoc {
   _id: mongoose.Types.ObjectId;

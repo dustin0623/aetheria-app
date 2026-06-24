@@ -12,8 +12,8 @@ import { insertBattleLog } from "../../modules/battle-logs/repository.server";
 import {
   checkRaidPrereqs,
   resolveRaid,
-} from "../../modules/combat/logic";
-import { computeCurrentPearl } from "../../modules/mining/logic";
+} from "../../modules/battle-logs/logic";
+import { computeCurrentPearl } from "../../shared/mining";
 import {
   applyRaidResolution,
   findPlayerDoc,

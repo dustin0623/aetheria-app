@@ -27,7 +27,7 @@ import {
   isFiniteIntegerAtLeast,
   splitFee,
   type ListingKind,
-} from "../../modules/marketplace/logic";
+} from "../../modules/marketplace-logs/logic";
 import {
   debitConsumableStack,
   findConsumableStack,

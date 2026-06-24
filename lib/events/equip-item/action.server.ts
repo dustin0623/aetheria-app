@@ -23,7 +23,7 @@ import {
   findPlayerAccessAndScrap,
   updatePlayerSlot,
 } from "../../modules/players/repository.server";
-import type { ItemType } from "../../modules/nft/crate-loot";
+import type { ItemType } from "../../modules/crates/logic";
 
 export interface EquipItemInput {
   wallet: string;

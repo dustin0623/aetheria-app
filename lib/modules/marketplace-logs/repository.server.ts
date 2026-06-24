@@ -1,8 +1,8 @@
 /**
  * Only place that touches the marketplace-logs collection.
  */
-import { connectDatabase } from "../config/database";
-import type { ListingKind } from "../marketplace/logic";
+import { connectDatabase } from "../../config/database";
+import type { ListingKind } from "./logic";
 import { MarketplaceLogModel } from "./model.server";
 
 export async function insertMarketplaceLog(doc: {

@@ -32,11 +32,11 @@ import {
 import {
   insertCycle,
   type CyclePayoutEntry,
-} from "./leaderboard-cycles.repository.server";
+} from "./repository.server";
 import {
   creditRevenue,
   drainRevenueSource,
-} from "./revenue-treasury.repository.server";
+} from "../revenue-treasury/repository.server";
 import {
   topByCombat,
   topByEngineering,

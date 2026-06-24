@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { QuestType } from "../quests/loot";
-import type { RelicMap } from "../quests/logic";
+import type { QuestType } from "../quest-log/loot";
+import type { RelicMap } from "../active-quests/logic";
 
 export interface QuestLogDoc {
   wallet: string;

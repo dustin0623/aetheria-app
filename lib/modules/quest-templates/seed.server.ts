@@ -7,9 +7,9 @@
  * call (or via the worker bootstrap) so the catalog can be extended over
  * time without a migration.
  */
-import type { QuestType } from "./loot";
-import { upsertQuestTemplates } from "../quest-templates/repository.server";
-import { QUEST_TYPES, TIERS } from "./board.server";
+import type { QuestType } from "../quest-log/loot";
+import { upsertQuestTemplates } from "./repository.server";
+import { QUEST_TYPES, TIERS } from "../quest-board/board.server";
 
 const FLAVOR: Record<QuestType, string[]> = {
   combat: [

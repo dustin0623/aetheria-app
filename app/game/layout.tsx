@@ -4,28 +4,22 @@
  * Reads the session cookie, verifies the token, and looks up the player.
  * Unauthenticated visitors are redirected to /login before any game content
  * is rendered.
+ *
+ * Delegates to the get-player-session event so this component never imports
+ * a repository or auth utility directly.
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { verifySession } from "@lib/modules/auth/session.server";
-import { findPlayerByWallet } from "@lib/modules/players/repository.server";
+import { execute as getPlayerSession } from "@lib/events/get-player-session/action.server";
 
 export default async function GameLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const token = cookieStore.get("mareth_session")?.value;
 
-  if (!token) {
-    redirect("/login");
-  }
+  const result = await getPlayerSession(token);
 
-  const claims = verifySession(token);
-  if (!claims) {
-    redirect("/login");
-  }
-
-  const profile = await findPlayerByWallet(claims.wallet);
-  if (!profile) {
+  if (result.status !== "ok") {
     redirect("/login");
   }
 

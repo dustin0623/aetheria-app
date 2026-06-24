@@ -114,8 +114,6 @@ describe("resolveHunt", () => {
   });
 
   it("Tidewreck miss halves the shard luck modifier", () => {
-    // Compare same RNG stream across two trenches at low luck — Tidewreck
-    // must produce a smaller (or equal at the floor) shard amount.
     const tide = resolveHunt({ seed: SEED, trench: "Tidewreck", luck: 5 });
     const lume = resolveHunt({ seed: SEED, trench: "Lumengrove", luck: 5 });
     expect(tide.kind).toBe("miss");
@@ -132,7 +130,7 @@ describe("HUNT_XP_REWARD", () => {
   });
 });
 
-describe("Phase D — favor-gate prereq", () => {
+describe("favor-gate prereq", () => {
   const now = 2_000_000_000_000;
 
   it("blocks when player favor is below the gate", () => {
@@ -172,7 +170,7 @@ describe("Phase D — favor-gate prereq", () => {
   });
 });
 
-describe("Phase D — DUNGEON_CATALOG (15 Aetheria dungeons)", () => {
+describe("DUNGEON_CATALOG (15 Aetheria dungeons)", () => {
   it("contains exactly 15 dungeons across 5 realms", () => {
     expect(DUNGEON_IDS).toHaveLength(15);
     const realms = new Set(Object.values(DUNGEON_CATALOG).map((d) => d.realmId));
@@ -186,7 +184,6 @@ describe("Phase D — DUNGEON_CATALOG (15 Aetheria dungeons)", () => {
       if (!d) continue;
       expect(isTrench(d.trench)).toBe(true);
 
-      // Prereq passes for a maxed-out player.
       const prereq = checkHuntPrereqs({
         trench: d.trench,
         player: { level: 99, biolumen: 99, favor: 999 },
@@ -196,7 +193,6 @@ describe("Phase D — DUNGEON_CATALOG (15 Aetheria dungeons)", () => {
       });
       expect(prereq.ok, `prereq for ${id}`).toBe(true);
 
-      // Resolution produces a deterministic outcome.
       const outcome = resolveHunt({
         seed: `phaseD-${id}@1700000000000@1`,
         trench: d.trench,

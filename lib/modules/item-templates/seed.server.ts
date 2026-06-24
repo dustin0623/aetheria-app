@@ -7,10 +7,9 @@
  * exist with `{ supply: 'total', count: 0 }` — first mint will $inc them.
  * `ensurePriceFeed()` seeds a sane default chest oracle row.
  *
- * Called from `lib/modules/nft/bootstrap.server.ts` and safe to call on
- * every cold start.
+ * Safe to call on every cold start.
  */
-import { upsertItemTemplates } from "../item-templates/repository.server";
+import { upsertItemTemplates } from "./repository.server";
 import { ensureItemCounter } from "../item-count/repository.server";
 import { ensureCrateCounter } from "../crate-count/repository.server";
 import { ensurePriceFeed } from "../price-feed/repository.server";
@@ -20,7 +19,12 @@ export async function seedItemTemplates(): Promise<{ upserted: number }> {
   return upsertItemTemplates(ITEM_TEMPLATES);
 }
 
-export { ensureCounters, ensurePriceFeed };
+export async function ensureCounters(): Promise<void> {
+  await ensureItemCounter();
+  await ensureCrateCounter();
+}
+
+export { ensurePriceFeed };
 
 export async function bootstrapNft(): Promise<{ upserted: number }> {
   const out = await seedItemTemplates();

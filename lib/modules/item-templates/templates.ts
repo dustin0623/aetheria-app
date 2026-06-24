@@ -15,7 +15,7 @@
  * `ipfs://` scheme so the on-chain Metaplex JSON can resolve to the same
  * art the off-chain UI shows.
  */
-import type { ItemType } from "./crate-loot";
+import type { ItemType } from "../crates/logic";
 
 export interface TemplateSeed {
   id: number;

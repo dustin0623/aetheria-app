@@ -27,7 +27,7 @@ import {
   resolveDungeon,
   resolveHunt,
   type TrenchName,
-} from "../../modules/hunts/logic";
+} from "../../modules/hunt-logs/logic";
 import {
   findPlayerDoc,
   incrementConsumable,

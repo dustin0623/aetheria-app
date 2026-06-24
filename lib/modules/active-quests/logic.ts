@@ -7,7 +7,7 @@
  * the in-game PEARL balance (see Phase 4 — naming was kept stable to
  * preserve the existing event log / battle log shapes).
  */
-import type { QuestType, Rarity } from "./loot";
+import type { QuestType, Rarity } from "../quest-log/loot";
 
 export const TIER_LEVEL_REQ: Record<number, number> = {
   1: 1,

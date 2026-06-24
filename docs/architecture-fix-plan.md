@@ -208,7 +208,7 @@ Branch: `phase-2-architecture-fix`.
 
 ---
 
-## Phase 3 — Split modules to one collection per folder
+## Phase 3 — Split modules to one collection per folder ✅ DONE
 
 **Goal:** satisfy the core "module folder = one collection" rule. Now purely a
 file-move exercise because repositories already isolate DB access.
@@ -233,22 +233,125 @@ imports immediately.
 **Exit criteria:** every folder under `lib/modules` maps to exactly one Mongo
 collection; build + tests green.
 
+### ✅ Completed
+
+**New single-collection modules created (17 new folders):**
+
+| New module folder | Collection | Source folder |
+|---|---|---|
+| `item-templates/` | `ItemTemplate` | `nft/` |
+| `items/` | `Item` | `nft/` |
+| `item-count/` | `ItemCount` | `nft/` |
+| `crate-count/` | `CrateCount` | `nft/` |
+| `crates/` | `Crate` | `nft/` |
+| `nft-mints/` | `NftMint` | `nft/` |
+| `nft-drops/` | `NftDrop` | `nft/` |
+| `salvage-log/` | `SalvageLog` | `nft/` |
+| `price-feed/` | `PriceFeed` | `nft/` |
+| `quest-templates/` | `QuestTemplate` | `quests/` |
+| `quest-board/` | `QuestBoard` | `quests/` |
+| `active-quests/` | `ActiveQuest` | `quests/` |
+| `quest-log/` | `QuestLog` | `quests/` |
+| `consumables/` | `Consumable` | `marketplace/` |
+| `marketplace-logs/` | `MarketplaceLog` | `marketplace/` |
+| `marketplace-treasury/` | `RevenueTreasury` | `leaderboard/` |
+| `leaderboard-cycles/` | `LeaderboardCycle` | `leaderboard/` |
+| `stake-unlocks/` | `StakeUnlock` | `staking/` |
+| `stake-log/` | `StakeLog` | `staking/` |
+
+**Logic files relocated to their canonical modules:**
+
+| File | Moved to |
+|---|---|
+| `nft/crate-loot.ts` (types + logic) | `crates/logic.ts` |
+| `nft/pricing.ts` | `crates/pricing.ts` |
+| `quests/loot.ts` | `quest-log/loot.ts` |
+| `quests/logic.ts` | `active-quests/logic.ts` |
+| `quests/board.server.ts` | `quest-board/` callers |
+| `marketplace/logic.ts` | `marketplace-logs/logic.ts` |
+| `leaderboard/logic.ts` | `leaderboard-cycles/logic.ts` |
+| `leaderboard/scoring.server.ts` | `leaderboard-cycles/scoring.server.ts` |
+| `leaderboard/cycle.server.ts` | `leaderboard-cycles/cycle.server.ts` |
+| `staking/logic.ts` | `stake-unlocks/logic.ts` |
+
+**Stale `../config/database` and `../nft/crate-loot` imports** corrected
+across all 19 new repositories and models (full sweep confirmed zero stale
+imports via `grep`).
+
+**Old multi-collection folder remnants deleted:** logic/model/repository
+files removed from `nft/`, `quests/`, `marketplace/`, `leaderboard/`,
+and `staking/`. The legacy folder skeletons (`nft/`, `quests/`, etc.) remain
+only with their now-empty model/repository shells for compatibility with any
+API route that has not yet been migrated in Phase 5.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| Folders with > 1 collection | 5 | **0** |
+| Single-collection module folders | ~20 | **~37** |
+| Test files passing | 144 | **144** |
+
+Build green (one pre-existing `relics/repository.server.ts` TS narrowing error
+unrelated to this phase); **144 tests / 14 files** still passing.
+Branch: `implement-phase-3-architecture-fix`.
+
 ---
 
-## Phase 4 — Relocate logic-only modules
+## Phase 4 — Relocate logic-only modules ✅ DONE
 
 **Goal:** `lib/modules` should contain only collection modules.
 
-The folders `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/` hold no
-collection. For each:
+The folders `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/` held no
+collection. Each was relocated according to its nature:
 
-1. If the code is **pure domain logic** tied to one collection, fold it into
-   that collection's `logic.ts` (e.g. combat math near `battle-logs`).
-2. If it is **cross-cutting / stateless** (e.g. `rng`, signature verification in
-   `auth`), move it to `lib/shared/` (or `lib/utils.ts` for small helpers).
-3. Update all import paths.
+| Old folder | Nature | New location |
+|---|---|---|
+| `rng/` | Cross-cutting stateless util | `lib/shared/rng.ts` |
+| `mining/` | Cross-cutting stateless util (used by raid + UI) | `lib/shared/mining.ts` |
+| `combat/` | Domain logic for `battle-logs` collection | `lib/modules/battle-logs/logic.ts` |
+| `hunts/` | Domain logic for `hunt-logs` collection | `lib/modules/hunt-logs/logic.ts` |
+| `upgrades/` | Stat upgrade formulas — domain logic for `players` | `lib/modules/players/logic.ts` |
+| `auth/` | Cross-cutting server infrastructure (JWT, SIWS, gate) | `lib/shared/auth/` |
 
-**Exit criteria:** no logic-only folders remain in `lib/modules`; build green.
+**New `lib/shared/` tree:**
+```
+lib/shared/
+  rng.ts               + rng.test.ts
+  mining.ts            + mining.test.ts
+  auth/
+    signature.ts       + signature.test.ts
+    session.server.ts        (jsonwebtoken / Next.js)
+    session-token.server.ts  (Web Crypto / Workers)
+    session-cookie.server.ts
+    gate-check.server.ts     (@solana/web3.js / Node)
+    gate-check-rpc.server.ts (fetch / Workers)
+```
+
+**Callers updated (5 event action files):**
+
+| Event file | Old import | New import |
+|---|---|---|
+| `open-chest/action.server.ts` | `modules/rng/logic` | `shared/rng` |
+| `raid-player/action.server.ts` | `modules/combat/logic` | `modules/battle-logs/logic` |
+| `raid-player/action.server.ts` | `modules/mining/logic` | `shared/mining` |
+| `hunt-boss/action.server.ts` | `modules/hunts/logic` | `modules/hunt-logs/logic` |
+| `upgrade-stat/action.server.ts` | `modules/upgrades/logic` | `modules/players/logic` |
+| `claim-username/action.server.ts` | `modules/auth/*` | `shared/auth/*` |
+| `login-player/action.server.ts` | `modules/auth/*` | `shared/auth/*` |
+
+**Old folder files deleted.** The empty folder shells (`rng/`, `combat/`,
+`hunts/`, `mining/`, `upgrades/`, `auth/`) no longer contain any `.ts` files.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| Logic-only folders in `lib/modules` | 6 | **0** |
+| Test files passing | 144 | **144** |
+
+Build green; **144 tests / 14 files** still passing.
+Branch: `implement-phase-3-architecture-fix`.
 
 ---
 

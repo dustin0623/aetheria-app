@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { CrateRarity } from "../nft/crate-loot";
+import type { CrateRarity } from "../crates/logic";
 
 export interface NftDropDoc {
   requestId: string;

@@ -1,5 +1,5 @@
 /**
- * Phase 6 — Combat math (verbatim from TerraCore `combat.js`).
+ * Combat math (verbatim from TerraCore `combat.js`).
  *
  * Pure functions only: every input is provided by the caller, every roll
  * is seeded by `createSeed(requestId, nonce)`. The `raid-player` event
@@ -45,7 +45,7 @@ export interface CombatStats {
 }
 
 /**
- * Dodge (Current) check — Focus bypasses entirely.
+ * Dodge check — Focus bypasses entirely.
  * Returns true if target evades.
  */
 export function checkDodge(target: { stats: CombatStats }, seed: string): boolean {

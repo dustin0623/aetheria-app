@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { rollDice, adjustedRoll, generateRandomNumber } from "./logic";
+import { rollDice, adjustedRoll, generateRandomNumber } from "./rng";
 
-describe("rng/logic", () => {
+describe("rng", () => {
   it("rollDice is deterministic for the same seed", () => {
     const a = rollDice("abc@1@0");
     const b = rollDice("abc@1@0");

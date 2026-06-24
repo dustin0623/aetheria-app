@@ -1,7 +1,7 @@
 /**
  * Only place that touches the relics collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { RelicModel, type RelicDoc } from "./model.server";
 
 export async function upsertRelicCredit(input: {

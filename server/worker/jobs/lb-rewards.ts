@@ -6,7 +6,7 @@
  * with a UUID); the worker just logs the summary so PM2 / Workers tail
  * reflects each tick.
  */
-import { runLeaderboardCycle } from "../../../lib/modules/leaderboard/cycle.server";
+import { runLeaderboardCycle } from "../../../lib/modules/leaderboard-cycles/cycle.server";
 
 export async function runLbRewards(): Promise<void> {
   try {
