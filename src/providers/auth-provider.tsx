@@ -16,8 +16,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { me } from "@/routes/auth/me.functions";
-import { logout as logoutFn } from "@/routes/auth/logout.functions";
+import { me } from "@/routes/auth/-me.functions";
+import { logout as logoutFn } from "@/routes/auth/-logout.functions";
 
 export interface AuthProfile {
   wallet: string;

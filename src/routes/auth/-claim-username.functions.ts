@@ -3,7 +3,7 @@
  * Re-verifies signature + token gate server-side, creates the player doc,
  * and sets the httpOnly session cookie.
  */
-import type { Challenge } from "./login.functions";
+import type { Challenge } from "./-login.functions";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";

@@ -4,29 +4,13 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import bs58 from "bs58";
 
-import { loginPlayer, issueChallenge } from "./auth/login.functions";
-import { claimUsername } from "./auth/claim-username.functions";
-import { checkWalletGate } from "./auth/gate.functions";
+import { loginPlayer, issueChallenge } from "./auth/-login.functions";
+import { claimUsername } from "./auth/-claim-username.functions";
+import { checkWalletGate } from "./auth/-gate.functions";
 import { buildChallengeMessage, type SiwsChallenge } from "@/lib/siws";
 import { useAuth } from "@/providers/auth-provider";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({
-    meta: [
-      { title: "Enter Mareth — Wallet Sign-In" },
-      {
-        name: "description",
-        content:
-          "Connect your Solana wallet to enter Mareth. Hold the required token balance, claim your username, and dive the abyss.",
-      },
-      { property: "og:title", content: "Enter Mareth — Wallet Sign-In" },
-      {
-        property: "og:description",
-        content:
-          "Connect your Solana wallet to enter Mareth. Server-authoritative, cheat-proof, no gas to sign in.",
-      },
-    ],
-  }),
   component: LoginPage,
 });
 
