@@ -10,6 +10,13 @@ __v0_jsx-dev-runtime.ts
 .env*.local
 
 # Common ignores
-node_modules
+node_modules/
+dist/
 .next/
 .DS_Store
+
+# Environment variables
+.env
+
+# Reference repo node_modules
+reference/aetheria/node_modules/

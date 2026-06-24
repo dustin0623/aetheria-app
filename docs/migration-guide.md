@@ -496,7 +496,7 @@ main().catch((err) => {
 
 ---
 
-## Step 10 — Create `.env` File
+## ~~Step 10 — Create `.env` File~~ ✅ DONE
 
 Copy `reference/aetheria/.env.example` to `.env` and fill in the values.
 **Remove all Supabase variables.** The required variables are:
@@ -614,7 +614,7 @@ simplified. Remove SSR-only APIs and the `shellComponent`.
 
 ---
 
-## Step 14 — Add `components.json` for shadcn/ui
+## ~~Step 14 — Add `components.json` for shadcn/ui~~ ✅ DONE
 
 Copy `reference/aetheria/components.json` to the project root. This configures
 the shadcn CLI to use the correct paths (`@/components/ui`, `@/lib/utils`).
@@ -644,7 +644,7 @@ the shadcn CLI to use the correct paths (`@/components/ui`, `@/lib/utils`).
 
 ---
 
-## Step 15 — Add Vitest Config
+## ~~Step 15 — Add Vitest Config~~ ✅ DONE
 
 Copy `reference/aetheria/vitest.config.ts` to the project root. This enables
 unit testing of pure logic modules (`lib/modules/*/logic.test.ts`).
@@ -666,7 +666,7 @@ export default defineConfig({
 
 ---
 
-## Step 16 — Add `.gitignore` Entries
+## ~~Step 16 — Add `.gitignore` Entries~~ ✅ DONE
 
 Add the following to `.gitignore`:
 
