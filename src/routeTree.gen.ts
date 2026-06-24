@@ -21,7 +21,6 @@ import { Route as GameLeaderboardRouteImport } from './routes/game/leaderboard'
 import { Route as GameInventoryRouteImport } from './routes/game/inventory'
 import { Route as GameBattlesRouteImport } from './routes/game/battles'
 import { Route as GameAbyssRouteImport } from './routes/game/abyss'
-import { Route as ApiPublicWebhooksHeliusRouteImport } from './routes/api/public/webhooks/helius'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -83,11 +82,6 @@ const GameAbyssRoute = GameAbyssRouteImport.update({
   path: '/abyss',
   getParentRoute: () => GameRouteRoute,
 } as any)
-const ApiPublicWebhooksHeliusRoute = ApiPublicWebhooksHeliusRouteImport.update({
-  id: '/api/public/webhooks/helius',
-  path: '/api/public/webhooks/helius',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -102,7 +96,6 @@ export interface FileRoutesByFullPath {
   '/game/market': typeof GameMarketRoute
   '/game/quests': typeof GameQuestsRoute
   '/game/': typeof GameIndexRoute
-  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -116,7 +109,6 @@ export interface FileRoutesByTo {
   '/game/market': typeof GameMarketRoute
   '/game/quests': typeof GameQuestsRoute
   '/game': typeof GameIndexRoute
-  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,7 +124,6 @@ export interface FileRoutesById {
   '/game/market': typeof GameMarketRoute
   '/game/quests': typeof GameQuestsRoute
   '/game/': typeof GameIndexRoute
-  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,7 +140,6 @@ export interface FileRouteTypes {
     | '/game/market'
     | '/game/quests'
     | '/game/'
-    | '/api/public/webhooks/helius'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,7 +153,6 @@ export interface FileRouteTypes {
     | '/game/market'
     | '/game/quests'
     | '/game'
-    | '/api/public/webhooks/helius'
   id:
     | '__root__'
     | '/'
@@ -178,7 +167,6 @@ export interface FileRouteTypes {
     | '/game/market'
     | '/game/quests'
     | '/game/'
-    | '/api/public/webhooks/helius'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -186,7 +174,6 @@ export interface RootRouteChildren {
   GameRouteRoute: typeof GameRouteRouteWithChildren
   DocsRoute: typeof DocsRoute
   LoginRoute: typeof LoginRoute
-  ApiPublicWebhooksHeliusRoute: typeof ApiPublicWebhooksHeliusRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -275,13 +262,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameAbyssRouteImport
       parentRoute: typeof GameRouteRoute
     }
-    '/api/public/webhooks/helius': {
-      id: '/api/public/webhooks/helius'
-      path: '/api/public/webhooks/helius'
-      fullPath: '/api/public/webhooks/helius'
-      preLoaderRoute: typeof ApiPublicWebhooksHeliusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -316,7 +296,6 @@ const rootRouteChildren: RootRouteChildren = {
   GameRouteRoute: GameRouteRouteWithChildren,
   DocsRoute: DocsRoute,
   LoginRoute: LoginRoute,
-  ApiPublicWebhooksHeliusRoute: ApiPublicWebhooksHeliusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
