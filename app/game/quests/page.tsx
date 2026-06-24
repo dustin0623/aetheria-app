@@ -17,6 +17,7 @@ import { GameShell, fmt } from "@/components/game/GameShell";
 import { toast } from "sonner";
 import { useDiverActions } from "@/lib/game/store";
 import heroBg from "@/assets/quests-hero.jpg";
+import { imgSrc } from "@/lib/utils";
 
 type Tier = "T1" | "T2" | "T3" | "T4" | "T5";
 type QuestType = "STEALTH" | "SALVAGE" | "COMBAT" | "DEFENSE" | "FORTUNE";
@@ -176,7 +177,7 @@ export default function QuestsPage() {
       <div
         className="relative -mx-3 -mb-6 -mt-3 min-h-[calc(100vh-3.75rem)] overflow-hidden sm:-mx-4 lg:-mx-6"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.55), rgba(5,10,18,0.92)), url(${heroBg})`,
+          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.55), rgba(5,10,18,0.92)), url(${imgSrc(heroBg)})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}

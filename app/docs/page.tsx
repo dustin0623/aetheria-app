@@ -4,12 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-export const metadata = {
-  title: "Codex — Mareth Wiki",
-  description:
-    "The Mareth Codex: lore, mechanics, mining, raids, abyssal hunts, NFTs, and the six trenches of the sunken kingdoms.",
-};
-
 type Section = {
   id: string;
   title: string;

@@ -13,7 +13,7 @@ import {
   ATTACK_DECAY_DAYS,
 } from "@lib/modules/combat/logic";
 import { quoteUpgrade } from "@lib/modules/upgrades/logic";
-import type { AuthProfile } from "@/providers/auth-provider";
+import type { AuthProfile } from "@/components/providers/auth-provider";
 import type {
   Charge,
   DiverView,

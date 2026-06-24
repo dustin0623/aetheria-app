@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useDiver, useDiverActions } from "@/lib/game/store";
 import type { BonusKey, SlotKey } from "@/lib/game/types";
 import { SLOT_DISPLAY, BONUS_DISPLAY, BONUS_KEY_FROM_DISPLAY } from "@/lib/game/labels";
+import { imgSrc } from "@/lib/utils";
 import imgTideFang from "@/assets/item-tide-fang.jpg";
 import imgAbyssalDrifter from "@/assets/item-abyssal-drifter.jpg";
 import imgPearlWard from "@/assets/item-pearl-ward.jpg";
@@ -51,7 +52,7 @@ const RARITY_BG: Record<Rarity, string> = {
 interface InvItem {
   id: string;
   name: string;
-  image: string;
+  image: string | { src: string };
   description: string;
   edition: string;
   type: ItemType;
@@ -212,7 +213,7 @@ function ItemsView() {
                 <td className="px-3 py-3">
                   <div className="flex items-start gap-3">
                     <img
-                      src={it.image}
+                      src={imgSrc(it.image) || "/placeholder.svg"}
                       alt={it.name}
                       loading="lazy"
                       width={56}

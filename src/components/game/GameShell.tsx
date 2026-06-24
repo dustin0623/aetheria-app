@@ -46,7 +46,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useDiverSnapshot } from "@/lib/game/store";
-import { useAuth } from "@/providers/auth-provider";
+import { useAuth } from "@/components/providers/auth-provider";
 
 export interface DiverSnapshot {
   username: string;

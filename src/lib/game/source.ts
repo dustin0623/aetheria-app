@@ -7,7 +7,7 @@
  * `saveLog` with `fetch()` calls — every consumer (hooks, pages) stays
  * unchanged because they already speak `RawDiver` / `GameLogEntry`.
  */
-import type { AuthProfile } from "@/providers/auth-provider";
+import type { AuthProfile } from "@/components/providers/auth-provider";
 import { buildInitialRaw } from "./derive";
 import type { GameLogEntry, RawDiver } from "./types";
 

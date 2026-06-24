@@ -16,6 +16,7 @@ import {
 import { GameShell } from "@/components/game/GameShell";
 import { toast } from "sonner";
 import { useDiver, useDiverActions } from "@/lib/game/store";
+import { imgSrc } from "@/lib/utils";
 
 import marethImg from "@/assets/trench-mareth.jpg";
 import oceanaImg from "@/assets/trench-oceana.jpg";
@@ -29,7 +30,7 @@ interface Realm {
   name: string;
   boss: string;
   lore: string;
-  art: string;
+  art: string | { src: string };
   minLevel: number;
   biolumenCost: number;
   rates: { uncommon: number; rare: number; epic: number; legendary: number };
@@ -76,7 +77,7 @@ export default function AbyssPage() {
       <div
         className="relative -mx-3 -mb-6 -mt-3 min-h-[calc(100vh-3.75rem)] overflow-hidden sm:-mx-4 lg:-mx-6"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.45) 0%, rgba(5,10,18,0.15) 30%, rgba(5,10,18,0.55) 70%, rgba(5,10,18,0.95) 100%), url(${trench.art})`,
+          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.45) 0%, rgba(5,10,18,0.15) 30%, rgba(5,10,18,0.55) 70%, rgba(5,10,18,0.95) 100%), url(${imgSrc(trench.art)})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           transition: "background-image 400ms ease",
@@ -141,7 +142,7 @@ export default function AbyssPage() {
             <div className="mt-4 flex gap-3">
               <div
                 className="hidden h-20 w-20 shrink-0 rounded border border-border/60 bg-cover bg-center sm:block"
-                style={{ backgroundImage: `url(${trench.art})` }}
+                style={{ backgroundImage: `url(${imgSrc(trench.art)})` }}
               />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-glow">{trench.boss}</p>
