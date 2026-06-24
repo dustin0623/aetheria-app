@@ -19,7 +19,10 @@ import {
   findItemForSalvage,
   insertSalvageLog,
 } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  creditSalvageValue,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 
 export interface SalvageItemInput {
   requestId: string;
@@ -48,9 +51,7 @@ export async function execute(
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-    accessRevoked: boolean;
-  }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
@@ -60,11 +61,7 @@ export async function execute(
 
   const value = salvageValue(salvaged.attributes);
 
-  const credited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet },
-    { $inc: { biolumen: value } },
-    { new: true },
-  ).lean<{ biolumen: number }>();
+  const credited = await creditSalvageValue(input.wallet, value);
 
   await insertSalvageLog({
     requestId: input.requestId,
@@ -79,6 +76,6 @@ export async function execute(
     status: "ok",
     item_number: salvaged.item_number,
     biolumenAwarded: value,
-    newBiolumen: credited?.biolumen ?? 0,
+    newBiolumen: credited?.scrap ?? 0,
   };
 }

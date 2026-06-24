@@ -30,7 +30,7 @@ import {
   findRawItemListing,
   listItem,
 } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import {
   findRelicStack,
   setRelicListing,
@@ -78,9 +78,7 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ username: 1, accessRevoked: 1 })
-    .lean<{ username: string; accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 

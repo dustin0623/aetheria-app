@@ -7,9 +7,8 @@
  * call (or via the worker bootstrap) so the catalog can be extended over
  * time without a migration.
  */
-import { connectDatabase } from "../../config/database";
 import type { QuestType } from "./loot";
-import { QuestTemplateModel } from "./models.server";
+import { upsertQuestTemplates } from "./repository.server";
 import { QUEST_TYPES, TIERS } from "./board.server";
 
 const FLAVOR: Record<QuestType, string[]> = {
@@ -53,7 +52,6 @@ const FLAVOR: Record<QuestType, string[]> = {
 const TIER_TITLES = ["Whispers of", "Songs of", "Trials of", "Wrath of", "Reign of"];
 
 export async function seedQuestTemplates(): Promise<{ upserted: number }> {
-  await connectDatabase();
   const ops: {
     updateOne: {
       filter: { name: string };
@@ -87,11 +85,5 @@ export async function seedQuestTemplates(): Promise<{ upserted: number }> {
     }
   }
 
-  const res = await QuestTemplateModel.bulkWrite(ops, { ordered: false });
-  return {
-    upserted:
-      (res.upsertedCount ?? 0) +
-      (res.modifiedCount ?? 0) +
-      (res.matchedCount ?? 0),
-  };
+  return upsertQuestTemplates(ops);
 }

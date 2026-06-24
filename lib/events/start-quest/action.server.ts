@@ -12,7 +12,11 @@
 import mongoose from "mongoose";
 
 import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  debitQuestPearl,
+  findPlayerByWallet,
+  refundQuestPearl,
+} from "../../modules/players/repository.server";
 import {
   ensureBoardForToday,
   todayUtcDate,
@@ -91,7 +95,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   const template = await findQuestTemplateById(boardSlot.template_id);
   if (!template) return { status: "no-board-slot" };
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean();
+  const player = await findPlayerByWallet(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
@@ -170,14 +174,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   const expiresAt = completesAt + 30 * 24 * 3600000;
 
   // Atomic PEARL debit guarded by balance.
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, scrap: { $gte: expectedCost } },
-    {
-      $inc: { scrap: -expectedCost, version: 1 },
-      $set: { last_upgrade_time: now },
-    },
-    { new: true },
-  ).lean<{ scrap: number }>();
+  const debited = await debitQuestPearl(input.wallet, expectedCost);
   if (!debited) {
     return {
       status: "insufficient-balance",
@@ -218,10 +215,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   } catch (err: unknown) {
     // Refund on race-loss (duplicate index hit by concurrent start).
     if ((err as { code?: number })?.code === 11000) {
-      await PlayerModel.updateOne(
-        { wallet: input.wallet },
-        { $inc: { scrap: expectedCost, version: 1 } },
-      );
+      await refundQuestPearl(input.wallet, expectedCost);
       const winner = await findActiveQuestBySlot({
         wallet: input.wallet,
         board_date: board.date,

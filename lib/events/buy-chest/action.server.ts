@@ -30,7 +30,10 @@ import {
   quoteChest,
   type PurchasableRarity,
 } from "../../modules/nft/pricing";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  debitPearlReturningBalance,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 
 const ALLOWED: PurchasableRarity[] = ["common", "uncommon", "rare", "epic"];
 
@@ -72,15 +75,10 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
 
   // Atomic debit with scrap floor check.
   const now = Date.now();
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, accessRevoked: false, scrap: { $gte: price } },
-    { $inc: { scrap: -price }, $set: { last_upgrade_time: now } },
-    { new: true },
-  ).lean<{ scrap: number; accessRevoked: boolean }>();
+  const debited = await debitPearlReturningBalance(input.wallet, price);
 
   if (!debited) {
-    const player = await PlayerModel.findOne({ wallet: input.wallet })
-      .lean<{ scrap: number; accessRevoked: boolean }>();
+    const player = await findPlayerAccessAndScrap(input.wallet);
     if (!player) return { status: "unknown-player" };
     if (player.accessRevoked) return { status: "access-revoked" };
     return {

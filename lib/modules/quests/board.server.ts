@@ -12,7 +12,11 @@ import seedrandom from "seedrandom";
 
 import { connectDatabase } from "../../config/database";
 import type { QuestType } from "./loot";
-import { QuestBoardModel, QuestTemplateModel } from "./models.server";
+import {
+  createBoard,
+  findBoardByDate,
+  findQuestTemplatesByTypeAndTier,
+} from "./repository.server";
 
 export const QUEST_TYPES: QuestType[] = [
   "combat",
@@ -34,7 +38,7 @@ export async function ensureBoardForToday(now = Date.now()): Promise<{
 }> {
   await connectDatabase();
   const date = todayUtcDate(now);
-  const existing = await QuestBoardModel.findOne({ date }).lean();
+  const existing = await findBoardByDate(date);
   if (existing) {
     return { date, slotCount: existing.slots.length, createdNew: false };
   }
@@ -49,9 +53,7 @@ export async function ensureBoardForToday(now = Date.now()): Promise<{
 
   for (const quest_type of QUEST_TYPES) {
     for (const tier of TIERS) {
-      const pool = await QuestTemplateModel.find({ quest_type, tier })
-        .select({ _id: 1 })
-        .lean();
+      const pool = await findQuestTemplatesByTypeAndTier(quest_type, tier);
       if (pool.length === 0) continue;
       const idx = Math.floor(rng() * pool.length);
       slots.push({
@@ -63,12 +65,12 @@ export async function ensureBoardForToday(now = Date.now()): Promise<{
   }
 
   try {
-    await QuestBoardModel.create({ date, slots, seed });
+    await createBoard({ date, slots, seed });
   } catch (err: unknown) {
     // Concurrent insert race — fall through and read the winner.
     if ((err as { code?: number })?.code !== 11000) throw err;
   }
-  const written = await QuestBoardModel.findOne({ date }).lean();
+  const written = await findBoardByDate(date);
   return {
     date,
     slotCount: written?.slots.length ?? 0,

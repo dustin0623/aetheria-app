@@ -9,8 +9,10 @@
  * No on-chain call: PEARL never leaves Mongo for an upgrade.
  */
 import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
-import { findPlayerByWallet } from "../../modules/players/repository.server";
+import {
+  applyUpgradeStat,
+  findPlayerByWallet,
+} from "../../modules/players/repository.server";
 import { quoteUpgrade, type UpgradeStat } from "../../modules/upgrades/logic";
 
 export interface UpgradeStatInput {
@@ -79,18 +81,13 @@ export async function execute(
 
   await connectDatabase();
   const now = Date.now();
-  const res = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, scrap: { $gte: quote.cost } },
-    {
-      $inc: {
-        scrap: -quote.cost,
-        experience: quote.cost,
-        [quote.statField]: quote.increment,
-      },
-      $set: { last_upgrade_time: now },
-    },
-    { new: true },
-  ).lean<{ scrap: number; stats: Record<string, number>; favor: number }>();
+  const res = await applyUpgradeStat(
+    input.wallet,
+    quote.cost,
+    quote.statField,
+    quote.increment,
+    now,
+  );
 
   if (!res) {
     return {

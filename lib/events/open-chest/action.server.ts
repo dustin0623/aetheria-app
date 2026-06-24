@@ -38,7 +38,7 @@ import {
   insertNftMint,
   nextItemNumber,
 } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 
 export interface OpenChestInput {
   requestId: string;
@@ -78,9 +78,7 @@ export async function execute(input: OpenChestInput): Promise<OpenChestResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-    accessRevoked: boolean;
-  }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 

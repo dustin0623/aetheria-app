@@ -7,8 +7,14 @@
  */
 import { Types } from "mongoose";
 import { connectDatabase } from "../../config/database";
-import { ItemModel } from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  findItemForUnequip,
+  setItemEquipped,
+} from "../../modules/nft/repository.server";
+import {
+  findPlayerAccessAndScrap,
+  updatePlayerSlot,
+} from "../../modules/players/repository.server";
 import type { ItemType } from "../../modules/nft/crate-loot";
 
 export interface UnequipItemInput {
@@ -42,17 +48,11 @@ export async function execute(
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-    accessRevoked: boolean;
-    items: Record<string, { item_number?: number; item_equipped?: boolean }>;
-  }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
-  const item = await ItemModel.findOne({
-    _id: new Types.ObjectId(input.itemId),
-    owner: input.wallet,
-  }).lean<{ item_number: number; type: ItemType; equipped: boolean }>();
+  const item = await findItemForUnequip(input.itemId, input.wallet);
 
   if (!item) return { status: "item-not-found" };
 
@@ -67,25 +67,14 @@ export async function execute(
     return { status: "not-equipped" };
   }
 
-  await PlayerModel.updateOne(
-    { wallet: input.wallet },
-    {
-      $set: {
-        [`items.${slot}`]: {
-          item_number: null,
-          item_id: null,
-          item_equipped: false,
-          attributes: ZERO_ATTRS(),
-        },
-      },
-      $inc: { version: 1 },
-    },
-  );
+  await updatePlayerSlot(input.wallet, slot, {
+    item_number: null,
+    item_id: null,
+    item_equipped: false,
+    attributes: ZERO_ATTRS(),
+  });
 
-  await ItemModel.updateOne(
-    { _id: new Types.ObjectId(input.itemId) },
-    { $set: { equipped: false }, $inc: { version: 1 } },
-  );
+  await setItemEquipped(input.itemId, false);
 
   return { status: "ok", item_number: item.item_number, slot };
 }

@@ -13,7 +13,7 @@ import type { ListingKind } from "../../modules/marketplace/logic";
 import { delistConsumableStack } from "../../modules/marketplace/consumables.repository.server";
 import { insertMarketplaceLog } from "../../modules/marketplace/marketplace-logs.repository.server";
 import { delistItem } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import { delistRelicStack } from "../../modules/quests/repository.server";
 
 export interface DelistItemInput {
@@ -38,9 +38,7 @@ export async function execute(rawInput: unknown): Promise<DelistItemResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 

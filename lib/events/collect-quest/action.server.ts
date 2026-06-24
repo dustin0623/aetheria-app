@@ -12,7 +12,7 @@ import mongoose from "mongoose";
 import seedrandom from "seedrandom";
 
 import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import { creditQuestXp } from "../../modules/players/repository.server";
 import {
   findActiveQuest,
   insertQuestLog,
@@ -180,10 +180,7 @@ export async function execute(rawInput: unknown): Promise<CollectQuestResult> {
   }
 
   const xpGain = TIER_XP[tier] || 25;
-  await PlayerModel.updateOne(
-    { wallet: input.wallet },
-    { $inc: { experience: xpGain, version: 1 } },
-  );
+  await creditQuestXp(input.wallet, xpGain);
 
   await insertQuestLog({
     wallet: input.wallet,

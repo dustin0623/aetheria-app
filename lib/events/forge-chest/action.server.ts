@@ -14,7 +14,7 @@ import {
   insertNftDrop,
   nextCrateNumber,
 } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import {
   debitRelicForForge,
   findRelicBalance,
@@ -57,9 +57,7 @@ export async function execute(rawInput: unknown): Promise<ForgeChestResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 

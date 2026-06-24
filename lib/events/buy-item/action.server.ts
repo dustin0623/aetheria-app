@@ -43,7 +43,11 @@ import {
   findItemListing,
   rollbackItemListing,
 } from "../../modules/nft/repository.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  creditPearlVersioned,
+  debitPearlReturningBalance,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 import {
   debitRelicStack,
   findRelicStack,
@@ -102,9 +106,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
 
   await connectDatabase();
 
-  const buyer = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1, scrap: 1 })
-    .lean<{ accessRevoked: boolean; scrap: number }>();
+  const buyer = await findPlayerAccessAndScrap(input.wallet);
   if (!buyer) return { status: "unknown-player" };
   if (buyer.accessRevoked) return { status: "access-revoked" };
 
@@ -149,11 +151,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
     if (!claimed) return { status: "not-listed" };
 
     // 2. Settle PEARL. If the buyer debit fails, return the item to the seller.
-    const debited = await PlayerModel.findOneAndUpdate(
-      { wallet: input.wallet, scrap: { $gte: total } },
-      { $inc: { scrap: -total, version: 1 } },
-      { new: true },
-    ).lean<{ scrap: number }>();
+    const debited = await debitPearlReturningBalance(input.wallet, total);
     if (!debited) {
       await rollbackItemListing(
         filter as Record<string, unknown>,
@@ -166,10 +164,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
         have: buyer.scrap,
       };
     }
-    await PlayerModel.updateOne(
-      { wallet: seller },
-      { $inc: { scrap: split.sellerCredit, version: 1 } },
-    );
+    await creditPearlVersioned(seller, split.sellerCredit);
     await accrueMarketplaceFee({ fee: split.fee, volume: total });
     await logBuy(input.requestId, "item", String(claimed.item_number), seller, input.wallet, total, 1, split.fee, now);
 
@@ -236,11 +231,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
   await upsertBuyer(input.wallet, input.refId, input.qty);
 
   // 3. Settle PEARL. Roll back the stack move if the buyer debit fails.
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, scrap: { $gte: total } },
-    { $inc: { scrap: -total, version: 1 } },
-    { new: true },
-  ).lean<{ scrap: number }>();
+  const debited = await debitPearlReturningBalance(input.wallet, total);
   if (!debited) {
     await debitStack(input.wallet, input.refId, input.qty);
     await restoreStack(seller, input.refId, input.qty);
@@ -250,10 +241,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
       have: buyer.scrap,
     };
   }
-  await PlayerModel.updateOne(
-    { wallet: seller },
-    { $inc: { scrap: split.sellerCredit, version: 1 } },
-  );
+  await creditPearlVersioned(seller, split.sellerCredit);
   await accrueMarketplaceFee({ fee: split.fee, volume: total });
   await logBuy(
     input.requestId,
