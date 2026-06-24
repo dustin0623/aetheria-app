@@ -11,6 +11,7 @@ import { GameShell, Panel, PrimaryButton, fmt } from "@/components/game/GameShel
 import { toast } from "sonner";
 import { useDiver, useDiverActions } from "@/lib/game/store";
 import type { SlotKey, BonusKey } from "@/lib/game/types";
+import { imgSrc } from "@/lib/utils";
 import imgTidefin from "@/assets/item-tidefin-greaves.jpg";
 import imgDeepsight from "@/assets/item-deepsight-diver.jpg";
 import imgBrine from "@/assets/item-brine-caster.jpg";
@@ -43,7 +44,7 @@ const SLOT_TO_BONUS: Record<SlotKey, BonusKey> = {
 interface Listing {
   id: string;
   name: string;
-  image: string;
+  image: string | { src: string };
   description: string;
   edition: string;
   type: ItemType;
@@ -244,7 +245,7 @@ export default function MarketPage() {
                   <tr key={it.id} className="border-b border-border/30 last:border-0 hover:bg-abyss-deep/40">
                     <td className="px-3 py-3">
                       <div className="flex items-start gap-3">
-                        <img src={it.image} alt={it.name} loading="lazy" width={56} height={56}
+                        <img src={imgSrc(it.image) || "/placeholder.svg"} alt={it.name} loading="lazy" width={56} height={56}
                           className="h-14 w-14 flex-none rounded-md border border-border/50 bg-abyss-deep/60 object-cover" />
                         <div className="min-w-0">
                           <p className="font-display text-sm font-semibold text-foreground">

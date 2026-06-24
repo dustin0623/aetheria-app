@@ -25,7 +25,7 @@ import {
   checkRaidPrereqs,
   resolveRaid,
 } from "@lib/modules/combat/logic";
-import { useAuth } from "@/providers/auth-provider";
+import { useAuth } from "@/components/providers/auth-provider";
 
 import { DEMO_PROFILE, buildInitialRaw, deriveView } from "./derive";
 import { loadDiver, loadLog, saveDiver, saveLog } from "./source";

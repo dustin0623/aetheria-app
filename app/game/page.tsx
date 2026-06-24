@@ -51,6 +51,7 @@ import {
   type StatTableKind,
 } from "@/lib/game/stat-tables";
 import { SLOT_DISPLAY, SLOT_SHORT, BONUS_DISPLAY } from "@/lib/game/labels";
+import { imgSrc } from "@/lib/utils";
 import type { ActionResult } from "@/lib/game/store";
 import type { SlotKey } from "@/lib/game/types";
 import heroBg from "@/assets/aetheria-hero.jpg";
@@ -86,7 +87,7 @@ export default function DashboardPage() {
       <div
         className="relative -mx-3 sm:-mx-4 lg:-mx-6"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.92), rgba(5,10,18,0.96)), url(${heroBg})`,
+          backgroundImage: `linear-gradient(to bottom, rgba(5,10,18,0.92), rgba(5,10,18,0.96)), url(${imgSrc(heroBg)})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundAttachment: "fixed",
@@ -173,7 +174,7 @@ function NavCard({
   title: string;
   description: string;
   gradient: string;
-  image: string;
+  image: string | { src: string };
 }) {
   return (
     <Link
@@ -182,7 +183,7 @@ function NavCard({
     >
       <div
         className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-105"
-        style={{ backgroundImage: `url(${image})` }}
+        style={{ backgroundImage: `url(${imgSrc(image)})` }}
       />
       <div
         className="absolute inset-0"

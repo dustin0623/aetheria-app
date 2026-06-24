@@ -7,16 +7,14 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import bs58 from "bs58";
 
-import { loginPlayer, issueChallenge } from "@/src/routes/auth/-login.functions";
-import { claimUsername } from "@/src/routes/auth/-claim-username.functions";
-import { checkWalletGate } from "@/src/routes/auth/-gate.functions";
+import {
+  loginPlayer,
+  issueChallenge,
+  claimUsername,
+  checkWalletGate,
+} from "@/lib/auth-client";
 import { buildChallengeMessage, type SiwsChallenge } from "@/lib/siws";
-import { useAuth } from "@/providers/auth-provider";
-
-export const metadata = {
-  title: "Play — Aetheria",
-  description: "Connect your Solana wallet and enter Aetheria.",
-};
+import { useAuth } from "@/components/providers/auth-provider";
 
 type Phase =
   | "idle"           // wallet not yet connected / not yet checked
