@@ -179,7 +179,7 @@ for the entire standalone Node server (WebSocket + API + worker scheduler).
 
 ---
 
-## Step 3 — Update `vite.config.ts`
+## ~~Step 3 — Update `vite.config.ts`~~ ✅ DONE
 
 The aetheria project uses `@lovable.dev/vite-tanstack-config` which bundles
 TanStack Start + Nitro. **We do not use that.** Our project uses plain Vite.
@@ -235,7 +235,7 @@ export default defineConfig({
 
 ---
 
-## Step 4 — Update `tsconfig.json`
+## ~~Step 4 — Update `tsconfig.json`~~ ✅ DONE
 
 Add path aliases for `@/` (src) and `@lib/` (lib) so all aetheria imports resolve correctly.
 
