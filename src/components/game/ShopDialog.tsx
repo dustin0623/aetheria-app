@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { PrimaryButton, fmt } from "@/components/game/GameShell";
 import { useDiver, useDiverActions } from "@/lib/game/store";
+import { imgSrc } from "@/lib/utils";
 import chestCommon from "@/assets/chest-common.png";
 import chestUncommon from "@/assets/chest-uncommon.png";
 import chestRare from "@/assets/chest-rare.png";
@@ -26,7 +27,7 @@ interface Chest {
   description: string;
   costScrap: number;
   costUsd: number;
-  image: string;
+  image: string | { src: string };
 }
 
 // CROWN per USD ≈ 102,125 (anchored to original $5 = 510,624 CROWN)
@@ -126,7 +127,7 @@ export function ShopDialog({ trigger }: { trigger: ReactNode }) {
               <header className="flex items-start justify-between gap-2">
                 <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-md border border-border/60 bg-abyss-deep/70">
                   <img
-                    src={c.image}
+                    src={imgSrc(c.image) || "/placeholder.svg"}
                     alt={c.name}
                     loading="lazy"
                     width={1024}
