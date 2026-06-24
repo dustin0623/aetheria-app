@@ -146,7 +146,7 @@ Phase 4): `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/`.
 
 ---
 
-## Phase 2 — Introduce repositories for every collection
+## Phase 2 — Introduce repositories for every collection ✅ DONE
 
 **Goal:** satisfy rules #8 / #9 without moving any files yet. This is the
 critical decoupling step — once every collection has a repository and all
@@ -170,6 +170,41 @@ the queries its events need:
 
 **Exit criteria:** arch-lint reports **0** model imports outside
 `repository.server.ts`; every collection has a repository; build + tests green.
+
+### ✅ Completed
+
+**New repository files created:**
+
+| File | Collections covered |
+|---|---|
+| `lib/modules/nft/repository.server.ts` | ItemTemplate, Item, ItemCount, CrateCount, Crate, NftMint, NftDrop, SalvageLog, PriceFeed |
+| `lib/modules/quests/repository.server.ts` | QuestTemplate, QuestBoard, ActiveQuest, QuestLog, Relic |
+| `lib/modules/marketplace/consumables.repository.server.ts` | Consumable |
+| `lib/modules/marketplace/marketplace-logs.repository.server.ts` | MarketplaceLog |
+
+**`lib/modules/players/repository.server.ts` extended** with 10 new event helpers:
+`findPlayerAccessAndScrap`, `debitPearlReturningBalance`, `creditPearlVersioned`,
+`creditSalvageValue`, `updatePlayerSlot`, `creditQuestXp`, `debitQuestPearl`,
+`refundQuestPearl`, `applyConsumableEffect`, `applyUpgradeStat`.
+
+**Event actions migrated** (direct model imports → repository functions):
+`buy-chest`, `buy-item`, `collect-quest`, `delist-item`, `equip-item`,
+`forge-chest`, `list-item`, `open-chest`, `salvage-item`, `start-quest`,
+`unequip-item`, `upgrade-stat`, `use-consumable`.
+
+**Module-level files migrated:** `quests/board.server.ts`,
+`quests/seed.server.ts`, `nft/seed.server.ts`.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| 1. `process.env` outside `config.ts` | 0 | **0** |
+| 2. model imports outside `repository.server.ts` | 52 | **0** |
+| 3. repository imports in `app/ components/ server/` | 4 | **4** (Phase 5 scope) |
+
+Build green; **144 tests / 14 files** still passing.
+Branch: `phase-2-architecture-fix`.
 
 ---
 
