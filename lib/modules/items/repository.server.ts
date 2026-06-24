@@ -3,8 +3,8 @@
  */
 import { Types } from "mongoose";
 
-import { connectDatabase } from "../config/database";
-import type { AttributeSet, ItemRarity, ItemType } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { AttributeSet, ItemRarity, ItemType } from "../crates/logic";
 import { ItemModel, type ItemDoc } from "./model.server";
 
 export async function countItemsById(id: number): Promise<number> {

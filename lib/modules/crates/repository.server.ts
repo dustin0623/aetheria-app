@@ -3,8 +3,8 @@
  */
 import { Types } from "mongoose";
 
-import { connectDatabase } from "../config/database";
-import type { CrateRarity } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { CrateRarity } from "./logic";
 import { CrateModel, type CrateDoc } from "./model.server";
 
 export async function burnCrate(

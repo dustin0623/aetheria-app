@@ -8,8 +8,8 @@
  *   relics          — per-player fractional relic balances.
  */
 import mongoose, { Schema, type Model } from "mongoose";
-import type { QuestType, Rarity } from "./loot";
-import type { ItemSlot, QuestTypeMap, RelicMap } from "./logic";
+import type { QuestType, Rarity } from "../quest-log/loot";
+import type { ItemSlot, QuestTypeMap, RelicMap } from "../active-quests/logic";
 
 // ---------- quest-templates ----------
 export interface QuestTemplateDoc {

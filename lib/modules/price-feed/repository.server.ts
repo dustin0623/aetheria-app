@@ -1,7 +1,7 @@
 /**
  * Only place that touches the price-feed collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { PriceFeedModel } from "./model.server";
 
 export async function findLivePriceFeed(): Promise<{

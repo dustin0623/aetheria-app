@@ -1,8 +1,8 @@
 /**
  * Only place that touches the salvage-log collection.
  */
-import { connectDatabase } from "../config/database";
-import type { ItemRarity, ItemType } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { ItemRarity, ItemType } from "../crates/logic";
 import { SalvageLogModel } from "./model.server";
 
 export async function insertSalvageLog(doc: {

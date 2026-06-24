@@ -1,7 +1,7 @@
 /**
  * Only place that touches the leaderboard-cycles collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import {
   LeaderboardCycleModel,
   type CyclePayoutEntry,

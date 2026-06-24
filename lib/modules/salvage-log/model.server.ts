@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { ItemRarity, ItemType } from "../nft/crate-loot";
+import type { ItemRarity, ItemType } from "../crates/logic";
 
 export interface SalvageLogDoc {
   requestId: string;

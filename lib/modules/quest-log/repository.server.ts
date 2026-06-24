@@ -1,9 +1,9 @@
 /**
  * Only place that touches the quest-log collection.
  */
-import { connectDatabase } from "../config/database";
-import type { QuestType } from "../quests/loot";
-import type { RelicMap } from "../quests/logic";
+import { connectDatabase } from "../../config/database";
+import type { QuestType } from "../quest-log/loot";
+import type { RelicMap } from "../active-quests/logic";
 import { QuestLogModel } from "./model.server";
 
 export async function insertQuestLog(doc: {

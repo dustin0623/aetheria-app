@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { AttributeSet, ItemRarity, ItemType } from "../nft/crate-loot";
+import type { AttributeSet, ItemRarity, ItemType } from "../crates/logic";
 
 export type { ItemRarity, ItemType };
 

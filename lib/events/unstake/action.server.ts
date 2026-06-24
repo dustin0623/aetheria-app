@@ -18,7 +18,7 @@ import {
 import {
   computeAvailableAt,
   isValidAmount,
-} from "../../modules/staking/logic";
+} from "../../modules/stake-unlocks/logic";
 import { insertStakeLog } from "../../modules/stake-log/repository.server";
 import {
   findUnlockByRequestId,

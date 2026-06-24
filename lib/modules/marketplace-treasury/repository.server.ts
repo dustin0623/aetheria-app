@@ -2,7 +2,7 @@
  * Only place that touches the marketplace-treasury collection (singleton
  * keyed 'fees'): the 5% marketplace fee skim accumulator.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { MarketplaceTreasuryModel } from "./model.server";
 
 /** Drains the fee balance to 0 and returns the prior value (atomic). */

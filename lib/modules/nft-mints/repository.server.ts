@@ -1,8 +1,8 @@
 /**
  * Only place that touches the nft-mints collection.
  */
-import { connectDatabase } from "../config/database";
-import type { AttributeSet, ItemRarity, ItemType } from "../nft/crate-loot";
+import { connectDatabase } from "../../config/database";
+import type { AttributeSet, ItemRarity, ItemType } from "../crates/logic";
 import { NftMintModel } from "./model.server";
 
 export async function insertNftMint(doc: {

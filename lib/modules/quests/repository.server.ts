@@ -5,8 +5,8 @@
 import mongoose from "mongoose";
 
 import { connectDatabase } from "../../config/database";
-import type { QuestType, Rarity } from "./loot";
-import type { RelicMap } from "./logic";
+import type { QuestType, Rarity } from "../quest-log/loot";
+import type { RelicMap } from "../active-quests/logic";
 import {
   ActiveQuestModel,
   QuestBoardModel,

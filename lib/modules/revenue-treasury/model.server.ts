@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { CategoryKey } from "../leaderboard/logic";
+import type { CategoryKey } from "../leaderboard-cycles/logic";
 
 export type RevenueSource = "chest" | "marketplace" | "registration";
 

@@ -1,7 +1,7 @@
 /**
  * Only place that touches the consumables collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { ConsumableModel, type ConsumableDoc } from "./model.server";
 
 export async function findConsumableStack(

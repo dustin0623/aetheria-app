@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from "mongoose";
-import type { ListingKind } from "../marketplace/logic";
+import type { ListingKind } from "./logic";
 
 export type MarketplaceAction = "list" | "delist" | "buy";
 

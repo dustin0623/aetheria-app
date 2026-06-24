@@ -1,7 +1,7 @@
 /**
  * Only place that touches the item-count collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { ItemCountModel } from "./model.server";
 
 export async function nextItemNumber(): Promise<number> {

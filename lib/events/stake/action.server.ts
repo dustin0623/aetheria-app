@@ -12,7 +12,7 @@ import {
   getPlayerBalances,
   moveScrapToStake,
 } from "../../modules/players/repository.server";
-import { isValidAmount } from "../../modules/staking/logic";
+import { isValidAmount } from "../../modules/stake-unlocks/logic";
 import { insertStakeLog } from "../../modules/stake-log/repository.server";
 
 export interface StakeInput {

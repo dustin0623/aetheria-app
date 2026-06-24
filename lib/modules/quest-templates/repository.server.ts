@@ -3,8 +3,8 @@
  */
 import mongoose from "mongoose";
 
-import { connectDatabase } from "../config/database";
-import type { QuestType } from "../quests/loot";
+import { connectDatabase } from "../../config/database";
+import type { QuestType } from "../quest-log/loot";
 import { QuestTemplateModel, type QuestTemplateDoc } from "./model.server";
 
 export async function countQuestTemplates(): Promise<number> {

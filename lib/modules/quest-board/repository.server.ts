@@ -1,7 +1,7 @@
 /**
  * Only place that touches the quest-board collection.
  */
-import { connectDatabase } from "../config/database";
+import { connectDatabase } from "../../config/database";
 import { QuestBoardModel, type BoardSlot, type QuestBoardDoc } from "./model.server";
 
 export async function findBoardByDate(
