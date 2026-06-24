@@ -9,38 +9,209 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as GameRouteRouteImport } from './routes/game/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GameIndexRouteImport } from './routes/game/index'
+import { Route as GameQuestsRouteImport } from './routes/game/quests'
+import { Route as GameMarketRouteImport } from './routes/game/market'
+import { Route as GameLogsRouteImport } from './routes/game/logs'
+import { Route as GameLeaderboardRouteImport } from './routes/game/leaderboard'
+import { Route as GameInventoryRouteImport } from './routes/game/inventory'
+import { Route as GameBattlesRouteImport } from './routes/game/battles'
+import { Route as GameAbyssRouteImport } from './routes/game/abyss'
+import { Route as ApiPublicWebhooksHeliusRouteImport } from './routes/api/public/webhooks/helius'
 
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameRouteRoute = GameRouteRouteImport.update({
+  id: '/game',
+  path: '/game',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GameIndexRoute = GameIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameQuestsRoute = GameQuestsRouteImport.update({
+  id: '/quests',
+  path: '/quests',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameMarketRoute = GameMarketRouteImport.update({
+  id: '/market',
+  path: '/market',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameLogsRoute = GameLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameLeaderboardRoute = GameLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameInventoryRoute = GameInventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameBattlesRoute = GameBattlesRouteImport.update({
+  id: '/battles',
+  path: '/battles',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const GameAbyssRoute = GameAbyssRouteImport.update({
+  id: '/abyss',
+  path: '/abyss',
+  getParentRoute: () => GameRouteRoute,
+} as any)
+const ApiPublicWebhooksHeliusRoute = ApiPublicWebhooksHeliusRouteImport.update({
+  id: '/api/public/webhooks/helius',
+  path: '/api/public/webhooks/helius',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/game': typeof GameRouteRouteWithChildren
+  '/docs': typeof DocsRoute
+  '/login': typeof LoginRoute
+  '/game/abyss': typeof GameAbyssRoute
+  '/game/battles': typeof GameBattlesRoute
+  '/game/inventory': typeof GameInventoryRoute
+  '/game/leaderboard': typeof GameLeaderboardRoute
+  '/game/logs': typeof GameLogsRoute
+  '/game/market': typeof GameMarketRoute
+  '/game/quests': typeof GameQuestsRoute
+  '/game/': typeof GameIndexRoute
+  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
+  '/login': typeof LoginRoute
+  '/game/abyss': typeof GameAbyssRoute
+  '/game/battles': typeof GameBattlesRoute
+  '/game/inventory': typeof GameInventoryRoute
+  '/game/leaderboard': typeof GameLeaderboardRoute
+  '/game/logs': typeof GameLogsRoute
+  '/game/market': typeof GameMarketRoute
+  '/game/quests': typeof GameQuestsRoute
+  '/game': typeof GameIndexRoute
+  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/game': typeof GameRouteRouteWithChildren
+  '/docs': typeof DocsRoute
+  '/login': typeof LoginRoute
+  '/game/abyss': typeof GameAbyssRoute
+  '/game/battles': typeof GameBattlesRoute
+  '/game/inventory': typeof GameInventoryRoute
+  '/game/leaderboard': typeof GameLeaderboardRoute
+  '/game/logs': typeof GameLogsRoute
+  '/game/market': typeof GameMarketRoute
+  '/game/quests': typeof GameQuestsRoute
+  '/game/': typeof GameIndexRoute
+  '/api/public/webhooks/helius': typeof ApiPublicWebhooksHeliusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/game'
+    | '/docs'
+    | '/login'
+    | '/game/abyss'
+    | '/game/battles'
+    | '/game/inventory'
+    | '/game/leaderboard'
+    | '/game/logs'
+    | '/game/market'
+    | '/game/quests'
+    | '/game/'
+    | '/api/public/webhooks/helius'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/docs'
+    | '/login'
+    | '/game/abyss'
+    | '/game/battles'
+    | '/game/inventory'
+    | '/game/leaderboard'
+    | '/game/logs'
+    | '/game/market'
+    | '/game/quests'
+    | '/game'
+    | '/api/public/webhooks/helius'
+  id:
+    | '__root__'
+    | '/'
+    | '/game'
+    | '/docs'
+    | '/login'
+    | '/game/abyss'
+    | '/game/battles'
+    | '/game/inventory'
+    | '/game/leaderboard'
+    | '/game/logs'
+    | '/game/market'
+    | '/game/quests'
+    | '/game/'
+    | '/api/public/webhooks/helius'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GameRouteRoute: typeof GameRouteRouteWithChildren
+  DocsRoute: typeof DocsRoute
+  LoginRoute: typeof LoginRoute
+  ApiPublicWebhooksHeliusRoute: typeof ApiPublicWebhooksHeliusRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game': {
+      id: '/game'
+      path: '/game'
+      fullPath: '/game'
+      preLoaderRoute: typeof GameRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,11 +219,104 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/game/': {
+      id: '/game/'
+      path: '/'
+      fullPath: '/game/'
+      preLoaderRoute: typeof GameIndexRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/quests': {
+      id: '/game/quests'
+      path: '/quests'
+      fullPath: '/game/quests'
+      preLoaderRoute: typeof GameQuestsRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/market': {
+      id: '/game/market'
+      path: '/market'
+      fullPath: '/game/market'
+      preLoaderRoute: typeof GameMarketRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/logs': {
+      id: '/game/logs'
+      path: '/logs'
+      fullPath: '/game/logs'
+      preLoaderRoute: typeof GameLogsRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/leaderboard': {
+      id: '/game/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/game/leaderboard'
+      preLoaderRoute: typeof GameLeaderboardRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/inventory': {
+      id: '/game/inventory'
+      path: '/inventory'
+      fullPath: '/game/inventory'
+      preLoaderRoute: typeof GameInventoryRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/battles': {
+      id: '/game/battles'
+      path: '/battles'
+      fullPath: '/game/battles'
+      preLoaderRoute: typeof GameBattlesRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/game/abyss': {
+      id: '/game/abyss'
+      path: '/abyss'
+      fullPath: '/game/abyss'
+      preLoaderRoute: typeof GameAbyssRouteImport
+      parentRoute: typeof GameRouteRoute
+    }
+    '/api/public/webhooks/helius': {
+      id: '/api/public/webhooks/helius'
+      path: '/api/public/webhooks/helius'
+      fullPath: '/api/public/webhooks/helius'
+      preLoaderRoute: typeof ApiPublicWebhooksHeliusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface GameRouteRouteChildren {
+  GameAbyssRoute: typeof GameAbyssRoute
+  GameBattlesRoute: typeof GameBattlesRoute
+  GameInventoryRoute: typeof GameInventoryRoute
+  GameLeaderboardRoute: typeof GameLeaderboardRoute
+  GameLogsRoute: typeof GameLogsRoute
+  GameMarketRoute: typeof GameMarketRoute
+  GameQuestsRoute: typeof GameQuestsRoute
+  GameIndexRoute: typeof GameIndexRoute
+}
+
+const GameRouteRouteChildren: GameRouteRouteChildren = {
+  GameAbyssRoute: GameAbyssRoute,
+  GameBattlesRoute: GameBattlesRoute,
+  GameInventoryRoute: GameInventoryRoute,
+  GameLeaderboardRoute: GameLeaderboardRoute,
+  GameLogsRoute: GameLogsRoute,
+  GameMarketRoute: GameMarketRoute,
+  GameQuestsRoute: GameQuestsRoute,
+  GameIndexRoute: GameIndexRoute,
+}
+
+const GameRouteRouteWithChildren = GameRouteRoute._addFileChildren(
+  GameRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GameRouteRoute: GameRouteRouteWithChildren,
+  DocsRoute: DocsRoute,
+  LoginRoute: LoginRoute,
+  ApiPublicWebhooksHeliusRoute: ApiPublicWebhooksHeliusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
