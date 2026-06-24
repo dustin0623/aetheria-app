@@ -9,7 +9,7 @@
 import { Types } from "mongoose";
 
 import { connectDatabase } from "../../config/database";
-import type { ListingKind } from "../../modules/marketplace/logic";
+import type { ListingKind } from "../../modules/marketplace-logs/logic";
 import { delistConsumableStack } from "../../modules/consumables/repository.server";
 import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
 import { delistItem } from "../../modules/items/repository.server";

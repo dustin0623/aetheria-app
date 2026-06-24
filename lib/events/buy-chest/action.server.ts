@@ -27,7 +27,7 @@ import {
   isPurchasable,
   quoteChest,
   type PurchasableRarity,
-} from "../../modules/nft/pricing";
+} from "../../modules/crates/pricing";
 import {
   debitPearlReturningBalance,
   findPlayerAccessAndScrap,

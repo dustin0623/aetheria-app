@@ -28,7 +28,7 @@ import {
   type CrateRarity,
   type ItemRarity,
   type ItemType,
-} from "../../modules/nft/crate-loot";
+} from "../../modules/crates/logic";
 import { generateRandomNumber } from "../../modules/rng/logic";
 import { burnCrate } from "../../modules/crates/repository.server";
 import { countItemsById, createItem } from "../../modules/items/repository.server";

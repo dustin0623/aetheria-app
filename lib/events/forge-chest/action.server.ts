@@ -8,7 +8,7 @@
  * pipeline can split forge vs purchase vs hunt-drop later.
  */
 import { connectDatabase } from "../../config/database";
-import { FORGE_RELIC_COST } from "../../modules/marketplace/consumables";
+import { FORGE_RELIC_COST } from "../../modules/consumables/consumables";
 import { createCrate } from "../../modules/crates/repository.server";
 import { insertNftDrop } from "../../modules/nft-drops/repository.server";
 import { nextCrateNumber } from "../../modules/crate-count/repository.server";
@@ -18,7 +18,7 @@ import {
   findRelicBalance,
   snapRelicMarketAmount,
 } from "../../modules/relics/repository.server";
-import type { CrateRarity } from "../../modules/nft/crate-loot";
+import type { CrateRarity } from "../../modules/crates/logic";
 
 const RARITIES: CrateRarity[] = [
   "common",

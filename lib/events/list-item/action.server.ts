@@ -20,7 +20,7 @@ import {
   isFiniteIntegerAtLeast,
   meetsListingFloor,
   type ListingKind,
-} from "../../modules/marketplace/logic";
+} from "../../modules/marketplace-logs/logic";
 import {
   findConsumableStack,
   setConsumableListing,

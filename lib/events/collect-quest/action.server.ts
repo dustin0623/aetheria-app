@@ -28,8 +28,8 @@ import {
   getLootTable,
   r2,
   weightedDraw,
-} from "../../modules/quests/loot";
-import type { Rarity } from "../../modules/quests/loot";
+} from "../../modules/quest-log/loot";
+import type { Rarity } from "../../modules/quest-log/loot";
 import {
   EMPTY_RELICS,
   ITEM_ONLY_STATS,
@@ -37,7 +37,7 @@ import {
   TIER_STAT_REQ_ITEM,
   TIER_XP,
   type RelicMap,
-} from "../../modules/quests/logic";
+} from "../../modules/active-quests/logic";
 
 
 export interface CollectQuestInput {
