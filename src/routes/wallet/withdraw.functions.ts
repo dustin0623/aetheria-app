@@ -1,16 +1,11 @@
 /**
- * Wallet withdrawal — input validation and auth checks live here. The actual
- * treasury transfer uses `@solana/spl-token` + `@solana/web3.js`, which can
- * NOT be bundled for the Cloudflare Workers SSR/Nitro target (rpc-websockets
- * lacks worker/workerd export conditions). The full pipeline therefore runs
- * on the standalone API runtime (`server/api/`). This server function
- * returns a typed 503 status when invoked in the Worker, so the client can
- * direct the request at the API host without crashing the SSR build.
- *
- * See Phase 1 notes in src/content/mareth-implementation.md.
+ * Wallet withdrawal — delegates to the standalone Node.js API server.
+ * Solana SPL-Token + rpc-websockets cannot be bundled for the browser bundle,
+ * so the actual treasury transfer runs server-side in server/api/.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
 const WithdrawSchema = z.object({
   token: z.enum(["PEARL", "SOL"]),
@@ -19,12 +14,21 @@ const WithdrawSchema = z.object({
   nonce: z.string().min(8),
 });
 
-export const withdraw = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => WithdrawSchema.parse(data))
-  .handler(async () => {
-    return {
-      status: "use-standalone-api" as const,
-      message:
-        "Withdrawals run on the standalone API runtime (server/api/), not the Cloudflare Worker SSR endpoint.",
-    };
+export type WithdrawInput = z.infer<typeof WithdrawSchema>;
+
+export type WithdrawResult =
+  | { status: "ok"; signature: string }
+  | { status: "insufficient-balance" }
+  | { status: "error"; message: string };
+
+export async function withdraw(input: WithdrawInput): Promise<WithdrawResult> {
+  WithdrawSchema.parse(input);
+  const res = await fetch(`${API_BASE}/wallet/withdraw`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
   });
+  if (!res.ok) throw new Error(`[wallet] withdraw failed: ${res.status}`);
+  return res.json() as Promise<WithdrawResult>;
+}

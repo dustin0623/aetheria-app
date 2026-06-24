@@ -1,30 +1,17 @@
 /**
- * Login server functions — real Solana sign-in backed by MongoDB.
+ * Login client functions — call the standalone Node.js API server.
  *
  * Flow:
- *   1. `issueChallenge` — mint a server nonce + 5-minute expiry.
+ *   1. `issueChallenge` — mint a server nonce + 5-minute expiry (local, no network needed).
  *   2. Client wallet signs the challenge message.
- *   3. `loginPlayer` — verify the ed25519 signature, re-check the on-chain
- *      token gate, then:
- *        - if a player doc exists for this wallet → set httpOnly cookie and
- *          return { status: "ok", profile }
- *        - if no player doc → return { status: "username-required" } so the
- *          client can prompt for a handle and call `claimUsername`.
+ *   3. `loginPlayer` — POST to API /auth/login, which verifies the ed25519
+ *      signature, checks the on-chain token gate, and sets an httpOnly cookie.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  buildChallengeMessage,
-  generateNonce,
-  verifySolanaSignature,
-} from "@lib/modules/auth/signature";
-import { checkGateToken } from "@lib/modules/auth/gate-check-rpc.server";
-import { writeSessionCookie } from "@lib/modules/auth/session-cookie.server";
-import {
-  findPlayerByWallet,
-  touchLogin,
-} from "@lib/modules/players/repository.server";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
+import { buildChallengeMessage, generateNonce } from "@lib/modules/auth/signature";
+
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
 const ChallengeSchema = z.object({
   domain: z.string().min(1),
@@ -34,10 +21,7 @@ const ChallengeSchema = z.object({
   expiresAt: z.number().int().positive(),
 });
 
-const LoginInput = z.object({
-  challenge: ChallengeSchema,
-  signatureBase58: z.string().min(64),
-});
+export type Challenge = z.infer<typeof ChallengeSchema>;
 
 export type LoginResult =
   | { status: "ok"; profile: PublicPlayerProfile }
@@ -46,55 +30,31 @@ export type LoginResult =
   | { status: "invalid-signature" }
   | { status: "challenge-expired" };
 
-export const issueChallenge = createServerFn({ method: "POST" })
-  .inputValidator((data: { wallet: string; domain: string }) => data)
-  .handler(async ({ data }) => {
-    const issuedAt = Date.now();
-    return {
-      domain: data.domain,
-      wallet: data.wallet,
-      nonce: generateNonce(),
-      issuedAt,
-      expiresAt: issuedAt + 5 * 60_000,
-    };
+/** Mint a challenge client-side — no round-trip needed, nonce is random. */
+export function issueChallenge(wallet: string): Challenge {
+  const issuedAt = Date.now();
+  return {
+    domain: window.location.hostname,
+    wallet,
+    nonce: generateNonce(),
+    issuedAt,
+    expiresAt: issuedAt + 5 * 60_000,
+  };
+}
+
+/** Send signed challenge to the API and receive a session cookie. */
+export async function loginPlayer(data: {
+  challenge: Challenge;
+  signatureBase58: string;
+}): Promise<LoginResult> {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(data),
   });
+  if (!res.ok) throw new Error(`[auth] login failed: ${res.status}`);
+  return res.json() as Promise<LoginResult>;
+}
 
-export const loginPlayer = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => LoginInput.parse(data))
-  .handler(async ({ data }): Promise<LoginResult> => {
-    const { challenge, signatureBase58 } = data;
-    const now = Date.now();
-
-    if (challenge.expiresAt < now || challenge.issuedAt > now + 60_000) {
-      return { status: "challenge-expired" };
-    }
-
-    const message = buildChallengeMessage(challenge);
-    const ok = verifySolanaSignature({
-      message,
-      signatureBase58,
-      walletBase58: challenge.wallet,
-    });
-    if (!ok) return { status: "invalid-signature" };
-
-    const gate = await checkGateToken(challenge.wallet);
-    if (!gate.passed) {
-      return {
-        status: "gate-insufficient",
-        uiAmount: gate.uiAmount,
-        minimum: gate.minimum,
-      };
-    }
-
-    const player = await findPlayerByWallet(challenge.wallet);
-    if (!player) {
-      return { status: "username-required", wallet: challenge.wallet };
-    }
-
-    await touchLogin(player.wallet);
-    await writeSessionCookie({
-      wallet: player.wallet,
-      username: player.username,
-    });
-    return { status: "ok", profile: player };
-  });
+export { buildChallengeMessage };

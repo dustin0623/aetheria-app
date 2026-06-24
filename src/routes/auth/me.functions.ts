@@ -1,17 +1,17 @@
 /**
- * `me` — return the current session's player profile (or null) by reading
- * the httpOnly session cookie. Used by the client AuthProvider to hydrate
- * and by the `/game` route guard.
+ * `me` — fetches the current session's player profile (or null) by calling
+ * the API. The API reads the httpOnly session cookie from the request.
  */
-import { createServerFn } from "@tanstack/react-start";
-import { readSessionCookie } from "@lib/modules/auth/session-cookie.server";
-import { findPlayerByWallet } from "@lib/modules/players/repository.server";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 
-export const me = createServerFn({ method: "GET" }).handler(
-  async (): Promise<PublicPlayerProfile | null> => {
-    const claims = await readSessionCookie();
-    if (!claims) return null;
-    return findPlayerByWallet(claims.wallet);
-  },
-);
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
+
+export async function me(): Promise<PublicPlayerProfile | null> {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    method: "GET",
+    credentials: "include",
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`[auth] me failed: ${res.status}`);
+  return res.json() as Promise<PublicPlayerProfile | null>;
+}

@@ -1,20 +1,8 @@
 /**
- * Pre-signature gate check.
- *
- * Called when the user clicks "Play" — runs the on-chain token-balance check
- * against TOKEN_CONTRACT_ADDRESS / TOKEN_MINIMUM without requiring a wallet
- * signature. Also reports whether a player document already exists for this
- * wallet so the client knows if it needs to prompt for a username after the
- * subsequent sign-in signature.
+ * Pre-signature gate check — POSTs to the standalone API server.
+ * Runs on-chain token-balance check and reports whether a player doc exists.
  */
-import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-import { checkGateToken } from "@lib/modules/auth/gate-check-rpc.server";
-import { findPlayerByWallet } from "@lib/modules/players/repository.server";
-
-const Input = z.object({
-  wallet: z.string().min(32).max(44),
-});
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
 export interface GateCheckResult {
   passed: boolean;
@@ -24,14 +12,13 @@ export interface GateCheckResult {
   hasAccount: boolean;
 }
 
-export const checkWalletGate = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => Input.parse(data))
-  .handler(async ({ data }): Promise<GateCheckResult> => {
-    const gate = await checkGateToken(data.wallet);
-    let hasAccount = false;
-    if (gate.passed) {
-      const player = await findPlayerByWallet(data.wallet);
-      hasAccount = !!player;
-    }
-    return { ...gate, hasAccount };
+export async function checkWalletGate(wallet: string): Promise<GateCheckResult> {
+  const res = await fetch(`${API_BASE}/auth/gate`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ wallet }),
   });
+  if (!res.ok) throw new Error(`[auth] gate check failed: ${res.status}`);
+  return res.json() as Promise<GateCheckResult>;
+}

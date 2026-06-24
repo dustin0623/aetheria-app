@@ -1,10 +1,13 @@
 /**
- * Logout — clears the httpOnly session cookie.
+ * Logout — calls the API to clear the httpOnly session cookie.
  */
-import { createServerFn } from "@tanstack/react-start";
-import { clearSessionCookie } from "@lib/modules/auth/session-cookie.server";
+const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
 
-export const logout = createServerFn({ method: "POST" }).handler(async () => {
-  clearSessionCookie();
-  return { ok: true } as const;
-});
+export async function logout(): Promise<{ ok: true }> {
+  const res = await fetch(`${API_BASE}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`[auth] logout failed: ${res.status}`);
+  return res.json() as Promise<{ ok: true }>;
+}

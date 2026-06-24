@@ -1,1 +1,0 @@
-import{D as e}from"./index-CUb43lGS.js";var t=e();function n(){return(0,t.jsx)(`div`,{style:{display:`flex`,justifyContent:`center`,alignItems:`center`,height:`100vh`,fontSize:`2rem`,fontFamily:`sans-serif`},children:(0,t.jsx)(`h1`,{children:`Hello World`})})}export{n as component};

@@ -295,7 +295,7 @@ import './styles.css'
 
 ---
 
-## Step 6 — Copy `src/` Application Files
+## ~~Step 6 — Copy `src/` Application Files~~ ✅ DONE
 
 Copy the following directories and files from `reference/aetheria/src/`
 to `src/`. Skip everything in `src/integrations/supabase/` — it is replaced.
@@ -354,7 +354,7 @@ src/routes/api/public/webhooks/helius.ts
 
 ---
 
-## Step 7 — Replace Supabase Auth Middleware
+## ~~Step 7 — Replace Supabase Auth Middleware~~ ✅ DONE
 
 The aetheria `src/start.ts` uses `createStart` from `@tanstack/react-start` and
 registers the Supabase `attachSupabaseAuth` middleware. **We do not use this.**
@@ -378,7 +378,7 @@ No Supabase token injection is needed anywhere.
 
 ---
 
-## Step 8 — Copy the `lib/` Shared Server Logic
+## ~~Step 8 — Copy the `lib/` Shared Server Logic~~ ✅ DONE
 
 Copy the entire `reference/aetheria/lib/` directory to `lib/` at the root.
 This contains all domain logic that is shared between server functions and the
@@ -424,7 +424,7 @@ lib/
 
 ---
 
-## Step 9 — Set Up the Standalone Node Server
+## ~~Step 9 — Set Up the Standalone Node Server~~ ✅ DONE
 
 The `server/` directory is a completely separate Node.js process. It does not
 share a dev server or bundler with the Vite app. It connects directly to MongoDB
@@ -529,7 +529,7 @@ GAME_TREASURY_PRIVATE_KEY=
 
 ---
 
-## Step 11 — Update `src/main.tsx` for React Query
+## ~~Step 11 — Update `src/main.tsx` for React Query~~ ✅ DONE
 
 The root route (`__root.tsx`) uses `createRootRouteWithContext<{ queryClient: QueryClient }>()`.
 The router must be created with a `QueryClient` in context.
@@ -567,7 +567,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 ---
 
-## Step 12 — Update `index.html`
+## ~~Step 12 — Update `index.html`~~ ✅ DONE
 
 The root route's `head()` function injects meta tags and stylesheet links
 (including Google Fonts) using TanStack Router's `HeadContent`. The `index.html`
@@ -595,7 +595,7 @@ must not duplicate these. Keep it minimal:
 
 ---
 
-## Step 13 — Adapt `__root.tsx` for Pure Vite (CSR)
+## ~~Step 13 — Adapt `__root.tsx` for Pure Vite (CSR)~~ ✅ DONE
 
 Since we are **not** using TanStack Start (no SSR), the `__root.tsx` must be
 simplified. Remove SSR-only APIs and the `shellComponent`.
