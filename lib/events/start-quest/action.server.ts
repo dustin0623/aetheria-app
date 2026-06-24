@@ -33,14 +33,10 @@ import {
   tierStatReq,
 } from "../../modules/quests/logic";
 import type { QuestType, Rarity } from "../../modules/quests/loot";
-import {
-  countQuestTemplates,
-  createActiveQuest,
-  findActiveQuestBySlot,
-  findBoardByDate,
-  findQuestTemplateById,
-  insertQuestLog,
-} from "../../modules/quests/repository.server";
+import { countQuestTemplates, findQuestTemplateById } from "../../modules/quest-templates/repository.server";
+import { createActiveQuest, findActiveQuestBySlot } from "../../modules/active-quests/repository.server";
+import { findBoardByDate } from "../../modules/quest-board/repository.server";
+import { insertQuestLog } from "../../modules/quest-log/repository.server";
 import { seedQuestTemplates } from "../../modules/quests/seed.server";
 
 export interface StartQuestInput {

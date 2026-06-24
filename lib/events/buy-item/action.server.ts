@@ -35,14 +35,14 @@ import {
   upsertConsumableBuyerStack,
   updateConsumableStack,
   clearConsumableListing,
-} from "../../modules/marketplace/consumables.repository.server";
-import { insertMarketplaceLog } from "../../modules/marketplace/marketplace-logs.repository.server";
-import { accrueMarketplaceFee } from "../../modules/marketplace/marketplace-treasury.repository.server";
+} from "../../modules/consumables/repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
+import { accrueMarketplaceFee } from "../../modules/marketplace-treasury/repository.server";
 import {
   claimItemListing,
   findItemListing,
   rollbackItemListing,
-} from "../../modules/nft/repository.server";
+} from "../../modules/items/repository.server";
 import {
   creditPearlVersioned,
   debitPearlReturningBalance,
@@ -55,7 +55,7 @@ import {
   upsertRelicBuyerStack,
   updateRelicStack,
   clearRelicListing,
-} from "../../modules/quests/repository.server";
+} from "../../modules/relics/repository.server";
 
 export interface BuyItemInput {
   requestId: string;

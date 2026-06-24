@@ -14,7 +14,7 @@ import {
   isConsumableKey,
   type ConsumableKey,
 } from "../../modules/marketplace/consumables";
-import { burnOneConsumable } from "../../modules/marketplace/consumables.repository.server";
+import { burnOneConsumable } from "../../modules/consumables/repository.server";
 import {
   applyConsumableEffect,
   findPlayerAccessAndScrap,

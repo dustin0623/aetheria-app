@@ -9,17 +9,15 @@
  */
 import { connectDatabase } from "../../config/database";
 import { FORGE_RELIC_COST } from "../../modules/marketplace/consumables";
-import {
-  createCrate,
-  insertNftDrop,
-  nextCrateNumber,
-} from "../../modules/nft/repository.server";
+import { createCrate } from "../../modules/crates/repository.server";
+import { insertNftDrop } from "../../modules/nft-drops/repository.server";
+import { nextCrateNumber } from "../../modules/crate-count/repository.server";
 import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import {
   debitRelicForForge,
   findRelicBalance,
   snapRelicMarketAmount,
-} from "../../modules/quests/repository.server";
+} from "../../modules/relics/repository.server";
 import type { CrateRarity } from "../../modules/nft/crate-loot";
 
 const RARITIES: CrateRarity[] = [

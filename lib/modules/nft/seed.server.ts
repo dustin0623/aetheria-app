@@ -10,11 +10,10 @@
  * Called from `lib/modules/nft/bootstrap.server.ts` and safe to call on
  * every cold start.
  */
-import {
-  ensureCounters,
-  ensurePriceFeed,
-  upsertItemTemplates,
-} from "./repository.server";
+import { upsertItemTemplates } from "../item-templates/repository.server";
+import { ensureItemCounter } from "../item-count/repository.server";
+import { ensureCrateCounter } from "../crate-count/repository.server";
+import { ensurePriceFeed } from "../price-feed/repository.server";
 import { ITEM_TEMPLATES } from "./templates";
 
 export async function seedItemTemplates(): Promise<{ upserted: number }> {

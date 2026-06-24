@@ -10,7 +10,7 @@ import { connectDatabase } from "../../config/database";
 import {
   findItemForUnequip,
   setItemEquipped,
-} from "../../modules/nft/repository.server";
+} from "../../modules/items/repository.server";
 import {
   findPlayerAccessAndScrap,
   updatePlayerSlot,

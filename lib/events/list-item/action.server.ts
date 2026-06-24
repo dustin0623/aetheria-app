@@ -24,17 +24,17 @@ import {
 import {
   findConsumableStack,
   setConsumableListing,
-} from "../../modules/marketplace/consumables.repository.server";
-import { insertMarketplaceLog } from "../../modules/marketplace/marketplace-logs.repository.server";
+} from "../../modules/consumables/repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
 import {
   findRawItemListing,
   listItem,
-} from "../../modules/nft/repository.server";
+} from "../../modules/items/repository.server";
 import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import {
   findRelicStack,
   setRelicListing,
-} from "../../modules/quests/repository.server";
+} from "../../modules/relics/repository.server";
 
 export interface ListItemInput {
   requestId: string;

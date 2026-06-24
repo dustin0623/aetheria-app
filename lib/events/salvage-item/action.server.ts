@@ -15,10 +15,8 @@
 import { Types } from "mongoose";
 import { connectDatabase } from "../../config/database";
 import { salvageValue } from "../../modules/nft/crate-loot";
-import {
-  findItemForSalvage,
-  insertSalvageLog,
-} from "../../modules/nft/repository.server";
+import { findItemForSalvage } from "../../modules/items/repository.server";
+import { insertSalvageLog } from "../../modules/salvage-log/repository.server";
 import {
   creditSalvageValue,
   findPlayerAccessAndScrap,

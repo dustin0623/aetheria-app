@@ -8,7 +8,7 @@
  * time without a migration.
  */
 import type { QuestType } from "./loot";
-import { upsertQuestTemplates } from "./repository.server";
+import { upsertQuestTemplates } from "../quest-templates/repository.server";
 import { QUEST_TYPES, TIERS } from "./board.server";
 
 const FLAVOR: Record<QuestType, string[]> = {

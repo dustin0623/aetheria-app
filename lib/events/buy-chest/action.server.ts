@@ -18,13 +18,11 @@
  * starts over (matches TerraCore's behaviour from the spec).
  */
 import { connectDatabase } from "../../config/database";
-import { creditRevenue } from "../../modules/leaderboard/revenue-treasury.repository.server";
-import {
-  createCrate,
-  findLivePriceFeed,
-  insertNftDrop,
-  nextCrateNumber,
-} from "../../modules/nft/repository.server";
+import { creditRevenue } from "../../modules/revenue-treasury/repository.server";
+import { findLivePriceFeed } from "../../modules/price-feed/repository.server";
+import { createCrate } from "../../modules/crates/repository.server";
+import { insertNftDrop } from "../../modules/nft-drops/repository.server";
+import { nextCrateNumber } from "../../modules/crate-count/repository.server";
 import {
   isPurchasable,
   quoteChest,

@@ -10,11 +10,11 @@ import { Types } from "mongoose";
 
 import { connectDatabase } from "../../config/database";
 import type { ListingKind } from "../../modules/marketplace/logic";
-import { delistConsumableStack } from "../../modules/marketplace/consumables.repository.server";
-import { insertMarketplaceLog } from "../../modules/marketplace/marketplace-logs.repository.server";
-import { delistItem } from "../../modules/nft/repository.server";
+import { delistConsumableStack } from "../../modules/consumables/repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
+import { delistItem } from "../../modules/items/repository.server";
 import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
-import { delistRelicStack } from "../../modules/quests/repository.server";
+import { delistRelicStack } from "../../modules/relics/repository.server";
 
 export interface DelistItemInput {
   requestId: string;

@@ -19,11 +19,11 @@ import {
   computeAvailableAt,
   isValidAmount,
 } from "../../modules/staking/logic";
-import { insertStakeLog } from "../../modules/staking/stake-log.repository.server";
+import { insertStakeLog } from "../../modules/stake-log/repository.server";
 import {
   findUnlockByRequestId,
   insertUnlock,
-} from "../../modules/staking/stake-unlocks.repository.server";
+} from "../../modules/stake-unlocks/repository.server";
 
 export interface UnstakeInput {
   requestId: string;

@@ -30,14 +30,11 @@ import {
   type ItemType,
 } from "../../modules/nft/crate-loot";
 import { generateRandomNumber } from "../../modules/rng/logic";
-import {
-  burnCrate,
-  countItemsById,
-  createItem,
-  findItemTemplateById,
-  insertNftMint,
-  nextItemNumber,
-} from "../../modules/nft/repository.server";
+import { burnCrate } from "../../modules/crates/repository.server";
+import { countItemsById, createItem } from "../../modules/items/repository.server";
+import { findItemTemplateById } from "../../modules/item-templates/repository.server";
+import { insertNftMint } from "../../modules/nft-mints/repository.server";
+import { nextItemNumber } from "../../modules/item-count/repository.server";
 import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 
 export interface OpenChestInput {

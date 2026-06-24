@@ -18,7 +18,7 @@ import {
   findItemForEquip,
   setItemEquipped,
   unequipItemByNumber,
-} from "../../modules/nft/repository.server";
+} from "../../modules/items/repository.server";
 import {
   findPlayerAccessAndScrap,
   updatePlayerSlot,

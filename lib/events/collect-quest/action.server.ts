@@ -13,12 +13,9 @@ import seedrandom from "seedrandom";
 
 import { connectDatabase } from "../../config/database";
 import { creditQuestXp } from "../../modules/players/repository.server";
-import {
-  findActiveQuest,
-  insertQuestLog,
-  markQuestCollected,
-  upsertRelicCredit,
-} from "../../modules/quests/repository.server";
+import { findActiveQuest, markQuestCollected } from "../../modules/active-quests/repository.server";
+import { insertQuestLog } from "../../modules/quest-log/repository.server";
+import { upsertRelicCredit } from "../../modules/relics/repository.server";
 import {
   DEFAULT_INVESTMENT,
   JACKPOT_CHANCE,
