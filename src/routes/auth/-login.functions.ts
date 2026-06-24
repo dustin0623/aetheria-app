@@ -11,7 +11,7 @@ import { z } from "zod";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 import { buildChallengeMessage, generateNonce } from "@lib/modules/auth/signature";
 
-const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
+const API_BASE = "";
 
 const ChallengeSchema = z.object({
   domain: z.string().min(1),

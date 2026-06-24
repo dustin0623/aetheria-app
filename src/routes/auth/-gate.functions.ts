@@ -2,7 +2,7 @@
  * Pre-signature gate check — POSTs to the standalone API server.
  * Runs on-chain token-balance check and reports whether a player doc exists.
  */
-const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
+const API_BASE = "";
 
 export interface GateCheckResult {
   passed: boolean;

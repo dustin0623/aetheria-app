@@ -6,7 +6,7 @@
 import type { Challenge } from "./-login.functions";
 import type { PublicPlayerProfile } from "@lib/modules/players/types";
 
-const API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787";
+const API_BASE = "";
 
 export type ClaimUsernameResult =
   | { status: "ok"; profile: PublicPlayerProfile }
