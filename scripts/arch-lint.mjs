@@ -11,6 +11,7 @@
  *   1. process.env read outside lib/config/config.ts
  *   2. model imports (*model.server / *models.server) outside repository.server.ts
  *   3. repository imports inside app/, components/, server/
+ *   4. stale lib/modules/auth/ imports (auth was moved to lib/shared/auth/ in Phase 4)
  *
  * Usage:  node scripts/arch-lint.mjs
  * Exit code is always 0 unless --strict is passed, in which case a non-zero
@@ -64,6 +65,9 @@ const MODEL_IMPORT_RE = /from\s+['"][^'"]*models?\.server['"]/;
 const repoImportHits = [];
 const REPO_IMPORT_RE = /from\s+['"][^'"]*repository\.server['"]/;
 const CALLER_PREFIXES = ["app/", "components/", "server/"];
+// ── Category 4: stale lib/modules/auth/ imports (moved to lib/shared/auth/) ─
+const staleAuthHits = [];
+const STALE_AUTH_RE = /from\s+['"][^'"]*(?:modules\/auth|@lib\/modules\/auth)[^'"]*['"]/;
 
 for (const file of files) {
   const rel = toRel(file);
@@ -100,6 +104,11 @@ for (const file of files) {
     if (REPO_IMPORT_RE.test(line) && CALLER_PREFIXES.some((p) => rel.startsWith(p))) {
       repoImportHits.push(`${rel}:${ln}`);
     }
+
+    // 4. stale modules/auth/ imports (auth relocated to shared/auth/ in Phase 4)
+    if (STALE_AUTH_RE.test(line)) {
+      staleAuthHits.push(`${rel}:${ln}`);
+    }
   });
 }
 
@@ -115,8 +124,13 @@ console.log("══════════════════════�
 report("1. process.env outside config.ts", envHits);
 report("2. model imports outside repository.server.ts", modelImportHits);
 report("3. repository imports in app/ components/ server/", repoImportHits);
+report("4. stale lib/modules/auth/ imports (use lib/shared/auth/)", staleAuthHits);
 
-const total = envHits.length + modelImportHits.length + repoImportHits.length;
+const total =
+  envHits.length +
+  modelImportHits.length +
+  repoImportHits.length +
+  staleAuthHits.length;
 console.log("\n────────────────────────────────────────────────────────");
 console.log(` TOTAL violations: ${total}`);
 console.log("────────────────────────────────────────────────────────");

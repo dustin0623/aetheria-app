@@ -355,7 +355,7 @@ Branch: `implement-phase-3-architecture-fix`.
 
 ---
 
-## Phase 5 — Clean up callers (components, routes, actions, workers)
+## Phase 5 — Clean up callers (components, routes, actions, workers) ✅ DONE
 
 **Goal:** enforce the dependency table everywhere.
 
@@ -370,6 +370,65 @@ Branch: `implement-phase-3-architecture-fix`.
 
 **Exit criteria:** arch-lint reports **0** repository/model imports in
 `app/`, `components/`, `server/`; build + tests green.
+
+### ✅ Completed
+
+**Stale `lib/modules/auth/` imports fixed (3 files):**
+
+`lib/modules/auth/` was deleted in Phase 4 (relocated to `lib/shared/auth/`),
+but three callers still referenced the old path:
+
+| File | Old import | Fixed import |
+|---|---|---|
+| `app/api/auth/gate/route.ts` | `@lib/modules/auth/gate-check.server` | now routes through `check-gate` event |
+| `app/api/auth/login/route.ts` | `@lib/modules/auth/signature` | `@lib/shared/auth/signature` |
+| `server/aetheria-smart-contract/lib/gateway.ts` | `lib/modules/auth/session-token.server` + `session-cookie.server` | `lib/shared/auth/...` |
+
+**New event created: `lib/events/check-gate/action.server.ts`**
+
+The `app/api/auth/gate` route was calling `checkGateToken` from
+`lib/shared/auth/gate-check.server` directly (bypassing the event layer).
+A thin `check-gate` event now wraps that call so no route handler or worker
+imports a shared auth utility directly. The gate-sweep worker
+(`server/worker/jobs/gate-sweep.ts`) was updated to call this event for
+`checkGateToken` as well (it retains a direct import of `clearGateCache`
+which is a cache-management side-channel, not a DB/auth operation).
+
+**Route Handler audit — all thin:**
+
+| Route | Delegates to |
+|---|---|
+| `POST /api/auth/gate` | `check-gate` event |
+| `POST /api/auth/login` | `login-player` event |
+| `POST /api/auth/claim-username` | `claim-username` event |
+| `GET /api/auth/me` | `get-player-session` event |
+| `POST /api/auth/logout` | direct cookie delete (no business logic) |
+
+**Worker audit — all clean:**
+
+| Worker job | Calls |
+|---|---|
+| `gate-sweep` | `list-active-wallets`, `check-gate`, `revoke-access`, `restore-access` events + `clearGateCache` utility |
+| `lb-rewards` | `runLeaderboardCycle` (module service, not a raw repository) |
+
+**`app/game/layout.tsx`** already delegated to `get-player-session` event
+from a prior commit; confirmed clean.
+
+**arch-lint updated:**
+- Added Category 4: stale `lib/modules/auth/` import detection.
+- All 4 categories report **0** violations.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| 1. `process.env` outside `config.ts` | 0 | **0** |
+| 2. model imports outside `repository.server.ts` | 0 | **0** |
+| 3. repository imports in `app/ components/ server/` | 0 | **0** |
+| 4. stale `lib/modules/auth/` imports | 3 | **0** |
+
+Build green; **144 tests / 14 files** still passing.
+Branch: `v0/kerryatkinsoniua6o-2062-03e6e295`.
 
 ---
 

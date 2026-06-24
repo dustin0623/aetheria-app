@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { execute } from "@lib/events/login-player/action.server";
-import type { SiwsChallenge } from "@lib/modules/auth/signature";
+import type { SiwsChallenge } from "@lib/shared/auth/signature";
 import { config } from "@lib/config/config";
 
 export async function POST(req: Request) {
