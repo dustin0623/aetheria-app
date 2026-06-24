@@ -6,12 +6,6 @@
  * account the wallet owns for the gate mint and compares to a UI-amount
  * threshold.
  *
- * Configuration is read at call time (never at module scope, per the Worker
- * env-injection model):
- *   GATE_TOKEN_MINT  (or PEARL_MINT / TOKEN_CONTRACT_ADDRESS) — required mint
- *   GATE_TOKEN_MINIMUM                                        — threshold (default 1000)
- *   SOLANA_RPC_URL                                            — defaults to mainnet-beta
- *
  * When no gate mint is configured the gate is DISABLED: any wallet that proves
  * ownership via signature passes. This lets real sign-in work out of the box
  * before a $PEARL mint is deployed; set GATE_TOKEN_MINT to switch it on.

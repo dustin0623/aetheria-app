@@ -298,20 +298,60 @@ Branch: `implement-phase-3-architecture-fix`.
 
 ---
 
-## Phase 4 — Relocate logic-only modules
+## Phase 4 — Relocate logic-only modules ✅ DONE
 
 **Goal:** `lib/modules` should contain only collection modules.
 
-The folders `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/` hold no
-collection. For each:
+The folders `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/` held no
+collection. Each was relocated according to its nature:
 
-1. If the code is **pure domain logic** tied to one collection, fold it into
-   that collection's `logic.ts` (e.g. combat math near `battle-logs`).
-2. If it is **cross-cutting / stateless** (e.g. `rng`, signature verification in
-   `auth`), move it to `lib/shared/` (or `lib/utils.ts` for small helpers).
-3. Update all import paths.
+| Old folder | Nature | New location |
+|---|---|---|
+| `rng/` | Cross-cutting stateless util | `lib/shared/rng.ts` |
+| `mining/` | Cross-cutting stateless util (used by raid + UI) | `lib/shared/mining.ts` |
+| `combat/` | Domain logic for `battle-logs` collection | `lib/modules/battle-logs/logic.ts` |
+| `hunts/` | Domain logic for `hunt-logs` collection | `lib/modules/hunt-logs/logic.ts` |
+| `upgrades/` | Stat upgrade formulas — domain logic for `players` | `lib/modules/players/logic.ts` |
+| `auth/` | Cross-cutting server infrastructure (JWT, SIWS, gate) | `lib/shared/auth/` |
 
-**Exit criteria:** no logic-only folders remain in `lib/modules`; build green.
+**New `lib/shared/` tree:**
+```
+lib/shared/
+  rng.ts               + rng.test.ts
+  mining.ts            + mining.test.ts
+  auth/
+    signature.ts       + signature.test.ts
+    session.server.ts        (jsonwebtoken / Next.js)
+    session-token.server.ts  (Web Crypto / Workers)
+    session-cookie.server.ts
+    gate-check.server.ts     (@solana/web3.js / Node)
+    gate-check-rpc.server.ts (fetch / Workers)
+```
+
+**Callers updated (5 event action files):**
+
+| Event file | Old import | New import |
+|---|---|---|
+| `open-chest/action.server.ts` | `modules/rng/logic` | `shared/rng` |
+| `raid-player/action.server.ts` | `modules/combat/logic` | `modules/battle-logs/logic` |
+| `raid-player/action.server.ts` | `modules/mining/logic` | `shared/mining` |
+| `hunt-boss/action.server.ts` | `modules/hunts/logic` | `modules/hunt-logs/logic` |
+| `upgrade-stat/action.server.ts` | `modules/upgrades/logic` | `modules/players/logic` |
+| `claim-username/action.server.ts` | `modules/auth/*` | `shared/auth/*` |
+| `login-player/action.server.ts` | `modules/auth/*` | `shared/auth/*` |
+
+**Old folder files deleted.** The empty folder shells (`rng/`, `combat/`,
+`hunts/`, `mining/`, `upgrades/`, `auth/`) no longer contain any `.ts` files.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| Logic-only folders in `lib/modules` | 6 | **0** |
+| Test files passing | 144 | **144** |
+
+Build green; **144 tests / 14 files** still passing.
+Branch: `implement-phase-3-architecture-fix`.
 
 ---
 

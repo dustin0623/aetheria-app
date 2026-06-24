@@ -3,9 +3,9 @@ import {
   computeMineRate,
   computeDecayMultiplier,
   computeCurrentPearl,
-} from "./logic";
+} from "./mining";
 
-describe("mining/logic", () => {
+describe("mining", () => {
   it("husbandry level 1 yields ~8 PEARL/day", () => {
     const ratePerSec = computeMineRate(1);
     const perDay = ratePerSec * 86_400;

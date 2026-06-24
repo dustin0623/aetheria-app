@@ -6,7 +6,7 @@
  * the `me()` function to learn whether a session exists via GET /auth/me.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { issueSession, verifySession, type SessionClaims } from "./session.server";
+import { issueSession, verifySession, type SessionClaims } from "./session-token.server";
 import { config } from "../../config/config";
 
 export const SESSION_COOKIE_NAME = "mareth_session";
@@ -15,14 +15,16 @@ export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 export function writeSessionCookie(
   res: ServerResponse,
   payload: { wallet: string; username: string },
-): string {
-  const token = issueSession(payload);
-  const secure = config.isProduction ? "; Secure" : "";
-  res.setHeader(
-    "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}${secure}`,
-  );
-  return token;
+): Promise<string> {
+  const tokenPromise = issueSession(payload);
+  tokenPromise.then((token) => {
+    const secure = config.isProduction ? "; Secure" : "";
+    res.setHeader(
+      "Set-Cookie",
+      `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}${secure}`,
+    );
+  });
+  return tokenPromise;
 }
 
 export function clearSessionCookie(res: ServerResponse): void {
@@ -32,7 +34,7 @@ export function clearSessionCookie(res: ServerResponse): void {
   );
 }
 
-export function readSessionCookie(req: IncomingMessage): SessionClaims | null {
+export async function readSessionCookie(req: IncomingMessage): Promise<SessionClaims | null> {
   const header = req.headers.cookie ?? "";
   for (const part of header.split(";")) {
     const [k, ...rest] = part.trim().split("=");
