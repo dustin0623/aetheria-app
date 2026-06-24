@@ -54,7 +54,7 @@ Phase 4): `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/`.
 
 ---
 
-## Phase 0 — Baseline & guardrails
+## Phase 0 — Baseline & guardrails ✅ DONE
 
 **Goal:** lock in a known-good starting point and make violations measurable.
 
@@ -68,9 +68,34 @@ Phase 4): `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/`.
 
 **Exit criteria:** build green, baseline numbers recorded.
 
+### ✅ Completed
+
+- `pnpm build` green; `pnpm test` green (**144 tests / 14 files passing**).
+  - Note: the build prints a non-fatal `WalletContext`/`publicKey` prerender
+    warning from the Solana wallet adapter. It does not fail the build and is
+    unrelated to this refactor.
+- Added `scripts/arch-lint.mjs` (no extra deps — pure Node `fs`). It walks
+  `app/ components/ lib/ server/` and reports the three forbidden-pattern
+  counts. Supports `--strict` to exit non-zero once counts hit 0 (future CI
+  guard). Wired up as `pnpm arch-lint`.
+- **Baseline violation counts (recorded before any fix):**
+
+  | Category | Baseline |
+  |---|---|
+  | 1. `process.env` outside `config.ts` | **13** |
+  | 2. model imports outside `repository.server.ts` | **52** |
+  | 3. repository imports in `app/ components/ server/` | **4** |
+  | **TOTAL** | **69** |
+
+  Category 1 breakdown: `app/api/auth/{login,claim-username}/route.ts`,
+  `components/providers/wallet-provider.tsx`,
+  `lib/modules/auth/{gate-check-rpc,session-cookie,session-token}.server.ts`,
+  `server/index.ts`, `server/api/index.ts`,
+  `server/aetheria-smart-contract/index.ts`.
+
 ---
 
-## Phase 1 — Centralize configuration (`process.env`)
+## Phase 1 — Centralize configuration (`process.env`) ✅ DONE
 
 **Goal:** satisfy rule #10. Lowest risk, unblocks everything else.
 
@@ -89,6 +114,35 @@ Phase 4): `auth/`, `combat/`, `hunts/`, `mining/`, `rng/`, `upgrades/`.
 
 **Exit criteria:** arch-lint reports **0** `process.env` reads outside
 `config.ts`; build + tests green.
+
+### ✅ Completed
+
+- **New typed `config.ts` fields** (validated, throwing where required):
+  - `nodeEnv`, `isProduction` — replace scattered `NODE_ENV` checks.
+  - `apiPort` (8787), `wsPort` (8788), `appClientUrl` — for `server/*` runtimes.
+  - `gateTokenMint` — non-throwing resolver
+    (`GATE_TOKEN_MINT` → `PEARL_MINT` → `TOKEN_CONTRACT_ADDRESS`; empty = gate off).
+  - `gateTokenMinimum` — now honors `GATE_TOKEN_MINIMUM`, falling back to
+    `TOKEN_MINIMUM` (default 1000).
+  - `sessionSecretOrDevFallback` — worker-safe JWT secret; throws in
+    production, dev fallback otherwise (logic moved out of `session-token`).
+- **Call sites migrated to `config`:**
+  - `lib/modules/auth/session-token.server.ts` — removed local `getSecret()` /
+    `DEV_FALLBACK_SECRET`; uses `config.sessionSecretOrDevFallback`.
+  - `lib/modules/auth/session-cookie.server.ts` — `config.isProduction`.
+  - `lib/modules/auth/gate-check-rpc.server.ts` — removed local `readEnv()`;
+    uses `config.gateTokenMint` / `gateTokenMinimum` / `solanaRpcUrl`.
+  - `app/api/auth/login/route.ts`, `app/api/auth/claim-username/route.ts` —
+    `config.isProduction`.
+  - `server/index.ts`, `server/api/index.ts`,
+    `server/aetheria-smart-contract/index.ts` — ports, client URL, prod flag.
+- **Documented exception:** `components/providers/wallet-provider.tsx` reads
+  `process.env.NEXT_PUBLIC_SOLANA_RPC_URL`. `NEXT_PUBLIC_*` vars are
+  build-time-inlined **client** constants and cannot route through the
+  server-only `config.ts` (secrets + throwing getters). arch-lint now treats
+  client `NEXT_PUBLIC_*` reads as allowed rather than a violation.
+- **Result:** arch-lint category 1 → **0** (was 13). Build green;
+  144 tests still passing.
 
 ---
 

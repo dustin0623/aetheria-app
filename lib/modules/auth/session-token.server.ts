@@ -2,10 +2,10 @@
  * Worker-safe session JWT.
  *
  * HS256 signing via Web Crypto SubtleCrypto (workerd-friendly). The signing
- * key comes from `process.env.JWT_SECRET` — required in every environment.
- * A short dev fallback is allowed only in non-production to keep local
- * preview frictionless; production must set the secret.
+ * key comes from `config.sessionSecretOrDevFallback` — required in production,
+ * with a short dev fallback in non-production to keep local preview frictionless.
  */
+import { config } from "../../config/config";
 
 export interface SessionClaims {
   wallet: string;
@@ -15,7 +15,6 @@ export interface SessionClaims {
 }
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
-const DEV_FALLBACK_SECRET = "mareth-dev-jwt-secret-change-me";
 
 const enc = new TextEncoder();
 
@@ -37,19 +36,10 @@ function base64UrlDecode(str: string): Uint8Array {
   return out;
 }
 
-function getSecret(): string {
-  const s = process.env.JWT_SECRET;
-  if (s && s.length > 0) return s;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("JWT_SECRET is required in production");
-  }
-  return DEV_FALLBACK_SECRET;
-}
-
 async function hmacKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
-    bytes(getSecret()),
+    bytes(config.sessionSecretOrDevFallback),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],

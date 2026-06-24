@@ -19,6 +19,14 @@ function optional(name: string, fallback = ""): string {
 }
 
 export const config = {
+  // ── Runtime environment ────────────────────────────────────
+  get nodeEnv() {
+    return process.env.NODE_ENV ?? "development";
+  },
+  get isProduction() {
+    return process.env.NODE_ENV === "production";
+  },
+
   // ── Active (login + game) ──────────────────────────────────
   get mongodbUri() {
     return required("MONGODB_URI");
@@ -35,6 +43,19 @@ export const config = {
   get sessionSecret() {
     return required("JWT_SECRET");
   },
+  /**
+   * Worker-safe session secret. Returns JWT_SECRET when set; in non-production
+   * it falls back to a dev secret so local preview works without config. In
+   * production a missing secret throws.
+   */
+  get sessionSecretOrDevFallback() {
+    const s = process.env.JWT_SECRET;
+    if (s && s.length > 0) return s;
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET is required in production");
+    }
+    return "mareth-dev-jwt-secret-change-me";
+  },
   sessionMaxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
 
   get solanaRpcUrl() {
@@ -42,6 +63,32 @@ export const config = {
   },
   get solanaWsUrl() {
     return optional("SOLANA_WS_URL", "");
+  },
+
+  // ── Server ports & client URL (standalone Node runtimes) ───
+  get apiPort() {
+    const n = Number(optional("API_PORT", "8787"));
+    return Number.isFinite(n) && n > 0 ? n : 8787;
+  },
+  get wsPort() {
+    const n = Number(optional("WS_PORT", "8788"));
+    return Number.isFinite(n) && n > 0 ? n : 8788;
+  },
+  get appClientUrl() {
+    return optional("APP_CLIENT_URL", "http://localhost:3000");
+  },
+
+  // ── Token gate (worker-safe RPC check) ─────────────────────
+  /**
+   * Resolves the gate mint without throwing: GATE_TOKEN_MINT, then PEARL_MINT,
+   * then TOKEN_CONTRACT_ADDRESS. Empty string means the gate is disabled.
+   */
+  get gateTokenMint() {
+    return (
+      optional("GATE_TOKEN_MINT") ||
+      optional("PEARL_MINT") ||
+      optional("TOKEN_CONTRACT_ADDRESS")
+    );
   },
 
   get tokenContractAddress() {
@@ -52,8 +99,16 @@ export const config = {
     const n = Number(raw);
     return Number.isFinite(n) && n > 0 ? n : 1000;
   },
-  /** Legacy alias for `tokenMinimum`. */
+  /**
+   * Gate threshold. Prefers GATE_TOKEN_MINIMUM (worker-safe RPC check), then
+   * falls back to TOKEN_MINIMUM. Defaults to 1000.
+   */
   get gateTokenMinimum() {
+    const raw = process.env.GATE_TOKEN_MINIMUM;
+    if (raw) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
     return this.tokenMinimum;
   },
 

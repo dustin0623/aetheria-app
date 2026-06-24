@@ -7,6 +7,7 @@
  */
 import type { IncomingMessage } from "http";
 import type { WebSocket as WSSocket } from "ws";
+import { config } from "../../lib/config/config";
 import { connectDatabase } from "../../lib/config/database";
 import { ctx } from "./context";
 import {
@@ -19,7 +20,7 @@ import { startHeartbeat } from "./lib/heartbeat";
 import { loadMaxTick } from "./lib/commit-log";
 import { seedTick } from "./lib/tick";
 
-const WS_PORT = Number(process.env.WS_PORT ?? 8787);
+const WS_PORT = config.wsPort;
 
 async function main(): Promise<void> {
   await connectDatabase();

@@ -16,6 +16,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import swaggerJsdoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
+import { config } from "../../lib/config/config";
 import { verifySession } from "../../lib/modules/auth/session.server";
 import { checkGateToken } from "../../lib/modules/auth/gate-check.server";
 import { execute as loginExecute } from "../../lib/events/login-player/action.server";
@@ -93,7 +94,7 @@ function setSession(res: express.Response, token: string) {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: config.isProduction,
     maxAge: COOKIE_MAX_AGE_MS,
     path: "/",
   });
@@ -112,7 +113,7 @@ export function createApiApp() {
   app.use(cookieParser());
   app.use(
     cors({
-      origin: process.env.APP_CLIENT_URL ?? "http://localhost:3000",
+      origin: config.appClientUrl,
       credentials: true,
     }),
   );
