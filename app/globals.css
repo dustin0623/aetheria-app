@@ -1,0 +1,236 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@source "../app";
+@source "../components";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Aetheria — Realms of the Sundered Crown
+ * Design system: warm-keep parchment + crown gold, blade red, mana violet,
+ * ward sky. Always-on dark theme.
+ */
+
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  /* Aetheria tokens */
+  --color-crown: var(--crown);
+  --color-crown-dim: var(--crown-dim);
+  --color-mana: var(--mana);
+  --color-blade: var(--blade);
+  --color-ward: var(--ward);
+  --color-parchment: var(--parchment);
+  --color-ink: var(--ink);
+  --color-keep: var(--keep);
+  --color-keep-deep: var(--keep-deep);
+
+  /* Legacy aliases (Mareth → Aetheria remap) */
+  --color-abyss: var(--abyss);
+  --color-abyss-deep: var(--abyss-deep);
+  --color-trench: var(--trench);
+  --color-glow: var(--glow);
+  --color-glow-soft: var(--glow-soft);
+  --color-pearl: var(--pearl);
+  --color-coral: var(--coral);
+
+  --font-display: "Cinzel", "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+
+:root {
+  --radius: 0.5rem;
+
+  /* Aetheria warm-keep palette */
+  --crown:        oklch(0.82 0.14 78);
+  --crown-dim:    oklch(0.55 0.10 70);
+  --mana:         oklch(0.78 0.13 290);
+  --blade:        oklch(0.65 0.18 25);
+  --ward:         oklch(0.70 0.10 240);
+  --parchment:    oklch(0.96 0.03 85);
+  --ink:          oklch(0.20 0.02 60);
+  --keep:         oklch(0.18 0.02 60);
+  --keep-deep:    oklch(0.12 0.015 60);
+
+  /* Legacy atmospheric aliases — map abyss/glow/pearl/coral onto warm-keep */
+  --abyss-deep:   oklch(0.12 0.015 60);
+  --abyss:        oklch(0.18 0.02 60);
+  --trench:       oklch(0.24 0.03 65);
+  --glow:         oklch(0.82 0.14 78);
+  --glow-soft:    oklch(0.55 0.10 70);
+  --pearl:        oklch(0.86 0.10 78);
+  --coral:        oklch(0.65 0.18 25);
+
+  --background: oklch(0.12 0.015 60);
+  --foreground: oklch(0.96 0.03 85);
+  --card: oklch(0.18 0.02 60);
+  --card-foreground: oklch(0.96 0.03 85);
+  --popover: oklch(0.16 0.02 60);
+  --popover-foreground: oklch(0.96 0.03 85);
+  --primary: oklch(0.82 0.14 78);
+  --primary-foreground: oklch(0.12 0.015 60);
+  --secondary: oklch(0.24 0.03 65);
+  --secondary-foreground: oklch(0.96 0.03 85);
+  --muted: oklch(0.22 0.02 60);
+  --muted-foreground: oklch(0.72 0.04 80);
+  --accent: oklch(0.82 0.14 78);
+  --accent-foreground: oklch(0.12 0.015 60);
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.98 0.01 85);
+  --border: oklch(0.55 0.10 70 / 35%);
+  --input: oklch(0.28 0.03 65);
+  --ring: oklch(0.82 0.14 78);
+
+  /* Boss hunt atmospheric tokens (unchanged) */
+  --planet-aurora: oklch(0.78 0.14 215);
+  --planet-dune: oklch(0.34 0.07 60);
+  --planet-sand: oklch(0.78 0.08 82);
+  --planet-reef: oklch(0.80 0.14 190);
+  --planet-deepwater: oklch(0.22 0.06 220);
+  --planet-storm: oklch(0.30 0.07 235);
+  --planet-violet: oklch(0.42 0.11 300);
+  --planet-cosmic: oklch(0.64 0.13 270);
+  --planet-midnight: oklch(0.16 0.04 250);
+  --planet-moss: oklch(0.34 0.08 160);
+  --planet-bloom: oklch(0.74 0.13 165);
+  --planet-root: oklch(0.22 0.05 150);
+  --planet-ocean-night: oklch(0.18 0.05 235);
+  --planet-magma: oklch(0.72 0.18 45);
+  --planet-trenchfire: oklch(0.26 0.09 30);
+  --planet-solar: oklch(0.48 0.11 95);
+  --planet-sunflare: oklch(0.84 0.13 85);
+  --planet-ember: oklch(0.38 0.12 35);
+  --planet-ash: oklch(0.22 0.02 40);
+  --planet-lava: oklch(0.76 0.19 42);
+  --planet-smoke: oklch(0.52 0.02 45);
+  --planet-poison: oklch(0.26 0.07 170);
+  --planet-toxic: oklch(0.76 0.16 155);
+  --planet-silver: oklch(0.72 0.03 230);
+  --planet-prism: oklch(0.84 0.06 240);
+  --planet-slate: oklch(0.24 0.03 235);
+  --planet-shadow: oklch(0.18 0.02 265);
+  --planet-lightning: oklch(0.82 0.10 225);
+  --planet-frost-night: oklch(0.22 0.04 230);
+  --planet-frost: oklch(0.86 0.07 220);
+  --planet-ice: oklch(0.58 0.04 215);
+
+  --gradient-crown: linear-gradient(135deg, oklch(0.82 0.14 78), oklch(0.55 0.10 70));
+  --gradient-keep:  radial-gradient(ellipse at top, oklch(0.24 0.03 70) 0%, oklch(0.10 0.015 60) 75%);
+  --shadow-crown:   0 0 40px oklch(0.82 0.14 78 / 0.35);
+  /* Legacy aliases */
+  --gradient-abyss: var(--gradient-keep);
+  --gradient-glow: var(--gradient-crown);
+  --shadow-glow: var(--shadow-crown);
+  --shadow-deep: 0 20px 60px -20px oklch(0.05 0.01 60 / 80%);
+}
+
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Global themed scrollbar ────────────────────────────────────────── */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.55 0.10 70 / 50%) oklch(0.12 0.015 60);
+  }
+
+  html::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background: oklch(0.12 0.015 60);
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: oklch(0.55 0.10 70 / 50%);
+    border-radius: 4px;
+    border: 1px solid oklch(0.18 0.02 60);
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.82 0.14 78 / 70%);
+    border-color: oklch(0.82 0.14 78 / 50%);
+  }
+
+  html::-webkit-scrollbar-corner {
+    background: oklch(0.12 0.015 60);
+  }
+}
+
+@utility text-glow {
+  text-shadow: 0 0 18px oklch(0.82 0.14 78 / 55%);
+}
+
+@utility bg-abyss-grad {
+  background: var(--gradient-keep);
+}
+
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+@utility shadow-deep {
+  box-shadow: var(--shadow-deep);
+}
+
+@keyframes drift {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-12px) translateX(6px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.6; filter: blur(40px); }
+  50% { opacity: 1; filter: blur(60px); }
+}
+
+@utility animate-drift {
+  animation: drift 8s ease-in-out infinite;
+}
+
+@utility animate-pulse-glow {
+  animation: pulse-glow 5s ease-in-out infinite;
+}

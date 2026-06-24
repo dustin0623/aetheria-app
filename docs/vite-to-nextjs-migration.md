@@ -536,12 +536,21 @@ The `/server` directory continues to run as a completely separate Node.js proces
 
 ## Migration Checklist
 
-- [ ] Step 1 — Install Next.js, add scripts
-- [ ] Step 2 — Create `next.config.ts`
-- [ ] Step 3 — Update `tsconfig.json`
-- [ ] Step 4 — Move `styles.css` → `app/globals.css`
-- [ ] Step 5 — Create `app/layout.tsx`
-- [ ] Step 6 — Move providers to `components/providers/`
+- [x] Step 1 — Install Next.js, add scripts
+  - `next` added via pnpm; `dev`, `build`, `start` scripts point to Next.js; Vite scripts kept as `dev:vite` / `build:vite` during transition.
+- [x] Step 2 — Create `next.config.ts`
+  - Created at project root with `serverActions.allowedOrigins` for localhost.
+- [x] Step 3 — Update `tsconfig.json`
+  - Replaced Vite-oriented config with Next.js-compatible settings. Added `@/components/*` and `@/app/*` path aliases alongside existing `@/*` (still pointing to `./src/*` during migration) and `@lib/*`.
+- [x] Step 4 — Move `styles.css` → `app/globals.css`
+  - Copied verbatim; updated `@source` directives to include `../app` and `../components` in addition to `../src`.
+- [x] Step 5 — Create `app/layout.tsx`
+  - Root layout wraps children in `QueryProvider → WalletProvider → AuthProvider`. Loads Cinzel + Inter from `next/font/google`. Added minimal `app/page.tsx` placeholder (to be replaced in Step 9).
+- [x] Step 6 — Move providers to `components/providers/`
+  - `components/providers/auth-provider.tsx` — rewrote imports to use relative `/api/auth/me` and `/api/auth/logout` fetches instead of TanStack `.functions.ts` files. Added `"use client"`.
+  - `components/providers/wallet-provider.tsx` — replaced `import.meta.env.VITE_SOLANA_RPC_URL` with `process.env.NEXT_PUBLIC_SOLANA_RPC_URL`. Added `"use client"`.
+  - `components/providers/query-provider.tsx` — new file. Added `"use client"`.
+  - `components/ui/sonner.tsx` — copied from `src/components/ui/sonner.tsx` and added `"use client"` directive.
 - [ ] Step 7 — Create auth Route Handlers under `app/api/auth/`
 - [ ] Step 8 — Update client fetch calls to relative URLs
 - [ ] Step 9 — Migrate all routes to `app/` pages
