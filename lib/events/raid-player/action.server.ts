@@ -8,14 +8,16 @@
  *
  * No on-chain call: PEARL never leaves Mongo for a raid.
  */
-import { connectDatabase } from "../../config/database";
-import { BattleLogModel } from "../../modules/battle-logs/model.server";
+import { insertBattleLog } from "../../modules/battle-logs/repository.server";
 import {
   checkRaidPrereqs,
   resolveRaid,
 } from "../../modules/combat/logic";
 import { computeCurrentPearl } from "../../modules/mining/logic";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  applyRaidResolution,
+  findPlayerDoc,
+} from "../../modules/players/repository.server";
 import type { PlayerDoc } from "../../modules/players/types";
 
 export interface RaidPlayerInput {
@@ -65,11 +67,9 @@ export async function execute(
     return { status: "self-target" };
   }
 
-  await connectDatabase();
-
   const [attacker, target] = await Promise.all([
-    PlayerModel.findOne({ wallet: input.attackerWallet }).lean<PlayerDoc>(),
-    PlayerModel.findOne({ wallet: input.targetWallet }).lean<PlayerDoc>(),
+    findPlayerDoc(input.attackerWallet),
+    findPlayerDoc(input.targetWallet),
   ]);
 
   if (!attacker) return { status: "unknown-attacker" };
@@ -137,43 +137,21 @@ export async function execute(
     focusUsed: prereq.focusUsed,
   });
 
-  // Persist both sides in a single atomic bulkWrite.
+  // Persist both sides in a single atomic bulkWrite (in the repository).
   // - Attacker: spend 1 attack, set new scrap, settle mining cooldown,
   //   decrement focus if used.
   // - Target: set new scrap (settles their mining too), bump lastBattle.
   const now = serverTimestamp;
-  await PlayerModel.bulkWrite([
-    {
-      updateOne: {
-        filter: { wallet: input.attackerWallet },
-        update: {
-          $set: {
-            scrap: resolution.attackerNewScrap,
-            cooldown: now,
-            lastregen: now,
-          },
-          $inc: {
-            attacks: -1,
-            ...(prereq.focusUsed ? { "consumables.focus": -1 } : {}),
-          },
-        },
-      },
-    },
-    {
-      updateOne: {
-        filter: { wallet: input.targetWallet },
-        update: {
-          $set: {
-            scrap: resolution.targetNewScrap,
-            cooldown: now,
-            lastBattle: now,
-          },
-        },
-      },
-    },
-  ]);
+  await applyRaidResolution({
+    attackerWallet: input.attackerWallet,
+    targetWallet: input.targetWallet,
+    attackerNewScrap: resolution.attackerNewScrap,
+    targetNewScrap: resolution.targetNewScrap,
+    now,
+    focusUsed: prereq.focusUsed,
+  });
 
-  await BattleLogModel.create({
+  await insertBattleLog({
     requestId: input.requestId,
     attackerWallet: input.attackerWallet,
     targetWallet: input.targetWallet,
