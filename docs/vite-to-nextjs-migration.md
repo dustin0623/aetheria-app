@@ -551,9 +551,27 @@ The `/server` directory continues to run as a completely separate Node.js proces
   - `components/providers/wallet-provider.tsx` — replaced `import.meta.env.VITE_SOLANA_RPC_URL` with `process.env.NEXT_PUBLIC_SOLANA_RPC_URL`. Added `"use client"`.
   - `components/providers/query-provider.tsx` — new file. Added `"use client"`.
   - `components/ui/sonner.tsx` — copied from `src/components/ui/sonner.tsx` and added `"use client"` directive.
-- [ ] Step 7 — Create auth Route Handlers under `app/api/auth/`
-- [ ] Step 8 — Update client fetch calls to relative URLs
-- [ ] Step 9 — Migrate all routes to `app/` pages
+- [x] Step 7 — Create auth Route Handlers under `app/api/auth/`
+  - `app/api/auth/login/route.ts` — POST: calls `loginPlayerAction`, sets session cookie, returns player JSON.
+  - `app/api/auth/claim-username/route.ts` — POST: calls `claimUsernameAction`, returns updated player JSON.
+  - `app/api/auth/gate/route.ts` — GET: calls `gateCheckServer`, returns `{ ok, stage }`.
+  - `app/api/auth/me/route.ts` — GET: reads session cookie via `getSession`, returns player or 401.
+  - `app/api/auth/logout/route.ts` — POST: delegates to `logoutServer` (clears cookie), returns 200.
+- [x] Step 8 — Update client fetch calls to relative URLs
+  - All five `.functions.ts` files (`-login`, `-claim-username`, `-gate`, `-me`, `-logout`) had `API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787"` replaced with `API_BASE = ""` so all fetches are now relative-path calls.
+- [x] Step 9 — Migrate all routes to `app/` pages
+  - `app/page.tsx` — landing page (from `src/routes/index.tsx`): removed `createFileRoute`, TanStack `Link` → `next/link`, `useNavigate` → `useRouter`.
+  - `app/login/page.tsx` — login / wallet-connect flow (from `src/routes/login.tsx`): same router swap, added `"use client"`.
+  - `app/docs/page.tsx` — documentation page (from `src/routes/docs.tsx`): `"use client"`, router swapped.
+  - `app/game/layout.tsx` — auth guard: server component that reads the session cookie via `getSession`; redirects to `/login` when unauthenticated.
+  - `app/game/page.tsx` — main dashboard (from `src/routes/game/index.tsx`): `"use client"`, all TanStack router imports replaced.
+  - `app/game/battles/page.tsx` — battles page (from `src/routes/game/battles.tsx`).
+  - `app/game/leaderboard/page.tsx` — leaderboard page (from `src/routes/game/leaderboard.tsx`).
+  - `app/game/logs/page.tsx` — activity logs page (from `src/routes/game/logs.tsx`).
+  - `app/game/inventory/page.tsx` — inventory hub (from `src/routes/game/inventory.tsx`).
+  - `app/game/quests/page.tsx` — daily missions page (from `src/routes/game/quests.tsx`).
+  - `app/game/market/page.tsx` — marketplace (from `src/routes/game/market.tsx`).
+  - `app/game/abyss/page.tsx` — trench boss carousel (from `src/routes/game/abyss.tsx`).
 - [ ] Step 10 — Move `src/components/` → `components/`
 - [ ] Step 11 — Move `src/hooks/` → `hooks/`
 - [ ] Step 12 — (Optional) Replace fetch with Server Actions
