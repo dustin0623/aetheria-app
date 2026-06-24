@@ -265,7 +265,7 @@ Add path aliases for `@/` (src) and `@lib/` (lib) so all aetheria imports resolv
 
 ---
 
-## Step 5 — Copy the Design System (`styles.css`)
+## ~~Step 5 — Copy the Design System (`styles.css`)~~ ✅ DONE
 
 Copy `reference/aetheria/src/styles.css` to `src/styles.css`.
 
