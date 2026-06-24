@@ -115,7 +115,7 @@ All runtimes share the same application layer.
 │
 ├── events/
 │   ├── login-player/
-│   │   ├── action.ts
+│   │   ├── action.server.ts
 │   │   └── test.ts
 │   │
 │   ├── claim-username/
@@ -252,16 +252,18 @@ Events are application use-cases. Each event folder contains:
 
 ```
 /lib/events/login-player/
-├── action.ts
+├── action.server.ts
 └── test.ts
 ```
 
-### `action.ts`
+### `action.server.ts`
 
-Coordinates repositories and modules to execute a workflow.
+Coordinates repositories and modules to execute a workflow. The `.server` suffix
+marks these files as Node.js-only so the Next.js bundler never ships them to
+the client.
 
 ```ts
-import { findPlayerByWallet } from "@/lib/modules/players/repository.server";
+import { findPlayerByWallet } from "@lib/modules/players/repository.server";
 
 export async function execute(input: LoginInput) {
   const player = await findPlayerByWallet(input.wallet);

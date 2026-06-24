@@ -12,6 +12,8 @@
  *   2. model imports (*model.server / *models.server) outside repository.server.ts
  *   3. repository imports inside app/, components/, server/
  *   4. stale lib/modules/auth/ imports (auth was moved to lib/shared/auth/ in Phase 4)
+ *   5. imports from deleted legacy multi-collection folders (nft/, quests/, marketplace/)
+ *      that were split into single-collection modules in Phase 3
  *
  * Usage:  node scripts/arch-lint.mjs
  * Exit code is always 0 unless --strict is passed, in which case a non-zero
@@ -68,6 +70,12 @@ const CALLER_PREFIXES = ["app/", "components/", "server/"];
 // ── Category 4: stale lib/modules/auth/ imports (moved to lib/shared/auth/) ─
 const staleAuthHits = [];
 const STALE_AUTH_RE = /from\s+['"][^'"]*(?:modules\/auth|@lib\/modules\/auth)[^'"]*['"]/;
+// ── Category 5: imports from deleted legacy multi-collection folders ─────────
+//    nft/, quests/, marketplace/ were split into single-collection modules in
+//    Phase 3 and their root model/repository files deleted in Phase 6.
+const legacyFolderHits = [];
+const LEGACY_FOLDER_RE =
+  /from\s+['"][^'"]*modules\/(?:nft|quests|marketplace)\/(?:models?|repository)\.server['"]/;
 
 for (const file of files) {
   const rel = toRel(file);
@@ -109,6 +117,11 @@ for (const file of files) {
     if (STALE_AUTH_RE.test(line)) {
       staleAuthHits.push(`${rel}:${ln}`);
     }
+
+    // 5. imports from deleted legacy multi-collection root files
+    if (LEGACY_FOLDER_RE.test(line)) {
+      legacyFolderHits.push(`${rel}:${ln}`);
+    }
   });
 }
 
@@ -125,12 +138,14 @@ report("1. process.env outside config.ts", envHits);
 report("2. model imports outside repository.server.ts", modelImportHits);
 report("3. repository imports in app/ components/ server/", repoImportHits);
 report("4. stale lib/modules/auth/ imports (use lib/shared/auth/)", staleAuthHits);
+report("5. imports from deleted legacy nft/quests/marketplace/ root files", legacyFolderHits);
 
 const total =
   envHits.length +
   modelImportHits.length +
   repoImportHits.length +
-  staleAuthHits.length;
+  staleAuthHits.length +
+  legacyFolderHits.length;
 console.log("\n────────────────────────────────────────────────────────");
 console.log(` TOTAL violations: ${total}`);
 console.log("────────────────────────────────────────────────────────");

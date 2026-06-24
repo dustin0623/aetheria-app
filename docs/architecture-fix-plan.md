@@ -432,7 +432,7 @@ Branch: `v0/kerryatkinsoniua6o-2062-03e6e295`.
 
 ---
 
-## Phase 6 — Naming conventions & tests
+## Phase 6 — Naming conventions & tests ✅ DONE
 
 **Goal:** match the prescribed file roles exactly.
 
@@ -447,6 +447,63 @@ Branch: `v0/kerryatkinsoniua6o-2062-03e6e295`.
 
 **Exit criteria:** file names match the architecture doc; `pnpm test` green with
 coverage on critical workflows.
+
+### ✅ Completed
+
+**Legacy multi-collection file cleanup (8 files deleted, 3 empty folders removed):**
+
+The old multi-collection `nft/`, `quests/`, and `marketplace/` folder shells
+had been left in place after Phase 3 split them into single-collection modules.
+Their root `models.server.ts` and `repository.server.ts` files were confirmed
+to have zero importers and were deleted. The now-empty folder skeletons were
+removed entirely.
+
+| Deleted file | Reason |
+|---|---|
+| `lib/modules/nft/models.server.ts` | Replaced by 9 single-collection model files in Phase 3 |
+| `lib/modules/nft/repository.server.ts` | Replaced by single-collection repositories in Phase 3 |
+| `lib/modules/quests/models.server.ts` | Replaced by 5 single-collection model files in Phase 3 |
+| `lib/modules/quests/repository.server.ts` | Replaced by single-collection repositories in Phase 3 |
+| `lib/modules/marketplace/models.server.ts` | Replaced by `consumables/`, `marketplace-logs/`, `marketplace-treasury/` |
+| `lib/modules/marketplace/consumables.repository.server.ts` | Superseded by `consumables/repository.server.ts` |
+| `lib/modules/marketplace/marketplace-logs.repository.server.ts` | Superseded by `marketplace-logs/repository.server.ts` |
+| `lib/modules/marketplace/marketplace-treasury.repository.server.ts` | Superseded by `marketplace-treasury/repository.server.ts` |
+
+**Event file naming standardized as `action.server.ts`:**
+
+All 29 event handlers already used `action.server.ts`. The architecture doc
+(`docs/nextjs-architecture.md`) was updated to show `action.server.ts` as
+the canonical name (previously showed `action.ts`) with a note that the
+`.server` suffix prevents the Next.js bundler from shipping these files to
+the client. The `dispatch.ts` header comment was updated to match.
+
+**New Vitest test files added (2 files, 25 new tests):**
+
+| File | Tests | What is covered |
+|---|---|---|
+| `lib/modules/crates/pricing.test.ts` | 10 | `isPurchasable`, `quoteChest` for all 4 purchasable rarities; zero `scrap_usd` fallback; ceil rounding; minimum-1 floor |
+| `lib/modules/players/logic.test.ts` | 15 | `quoteUpgrade` for all 4 stat types; quadratic growth; floor/min guards on qty |
+
+**arch-lint updated (Category 5 added):**
+
+A new Category 5 detects any surviving import from the deleted legacy
+`nft/`, `quests/`, or `marketplace/` root model/repository files. The
+`pnpm arch-lint` script was promoted to `--strict` mode (non-zero exit on
+any violation) since all 5 categories are now at zero — it functions as a
+full CI gate.
+
+**Result:**
+
+| Category | Before | After |
+|---|---|---|
+| 1. `process.env` outside `config.ts` | 0 | **0** |
+| 2. model imports outside `repository.server.ts` | 0 | **0** |
+| 3. repository imports in `app/ components/ server/` | 0 | **0** |
+| 4. stale `lib/modules/auth/` imports | 0 | **0** |
+| 5. imports from deleted legacy multi-collection roots | 0 | **0** |
+
+`pnpm arch-lint --strict` exits 0. `pnpm test`: **144 tests / 14 files** passing.
+Branch: `implement-phase-5`.
 
 ---
 
