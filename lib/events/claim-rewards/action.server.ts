@@ -12,12 +12,16 @@
  *      claim from double-spending an unlock.
  *   3. `$inc players.scrap` by the won total in a single update.
  */
-import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
 import {
-  StakeLogModel,
-  StakeUnlockModel,
-} from "../../modules/staking/models.server";
+  creditScrapReturning,
+  getPlayerBalances,
+} from "../../modules/players/repository.server";
+import { insertStakeLog } from "../../modules/staking/stake-log.repository.server";
+import {
+  claimUnlock,
+  findMaturedUnlocks,
+  findNextUnlockAt,
+} from "../../modules/staking/stake-unlocks.repository.server";
 
 export interface ClaimRewardsInput {
   requestId: string;
@@ -38,68 +42,36 @@ export type ClaimRewardsResult =
 
 export async function execute(rawInput: unknown): Promise<ClaimRewardsResult> {
   const input = rawInput as ClaimRewardsInput;
-  await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await getPlayerBalances(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
   const now = Date.now();
-  const candidates = await StakeUnlockModel.find({
-    wallet: input.wallet,
-    claimed: false,
-    availableAt: { $lte: now },
-  })
-    .select({ _id: 1, amount: 1 })
-    .lean<{ _id: unknown; amount: number }[]>();
+  const candidates = await findMaturedUnlocks(input.wallet, now);
 
   let claimedAmount = 0;
   let unlocksClaimed = 0;
   for (const row of candidates) {
-    const winner = await StakeUnlockModel.findOneAndUpdate(
-      { _id: row._id, claimed: false },
-      { $set: { claimed: true, claimedAt: now } },
-      { new: true },
-    ).lean();
-    if (winner) {
+    const won = await claimUnlock(row.id, now);
+    if (won) {
       claimedAmount += row.amount;
       unlocksClaimed += 1;
     }
   }
 
   if (claimedAmount === 0) {
-    const nextRow = await StakeUnlockModel.findOne({
-      wallet: input.wallet,
-      claimed: false,
-      availableAt: { $gt: now },
-    })
-      .sort({ availableAt: 1 })
-      .select({ availableAt: 1 })
-      .lean<{ availableAt: number }>();
     return {
       status: "nothing-to-claim",
-      nextAvailableAt: nextRow?.availableAt ?? null,
+      nextAvailableAt: await findNextUnlockAt(input.wallet, now),
     };
   }
 
-  const credited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet },
-    { $inc: { scrap: claimedAmount, version: 1 } },
-    { new: true },
-  ).lean<{ scrap: number; hiveEngineStake: number }>();
+  const credited = await creditScrapReturning(input.wallet, claimedAmount);
 
-  const nextRow = await StakeUnlockModel.findOne({
-    wallet: input.wallet,
-    claimed: false,
-    availableAt: { $gt: now },
-  })
-    .sort({ availableAt: 1 })
-    .select({ availableAt: 1 })
-    .lean<{ availableAt: number }>();
+  const nextAvailableAt = await findNextUnlockAt(input.wallet, now);
 
-  await StakeLogModel.create({
+  await insertStakeLog({
     requestId: input.requestId,
     wallet: input.wallet,
     action: "claim",
@@ -108,8 +80,6 @@ export async function execute(rawInput: unknown): Promise<ClaimRewardsResult> {
     newScrap: credited?.scrap ?? claimedAmount,
     availableAt: null,
     time: new Date(now),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return {
@@ -117,6 +87,6 @@ export async function execute(rawInput: unknown): Promise<ClaimRewardsResult> {
     claimedAmount,
     unlocksClaimed,
     newScrap: credited?.scrap ?? claimedAmount,
-    nextAvailableAt: nextRow?.availableAt ?? null,
+    nextAvailableAt,
   };
 }

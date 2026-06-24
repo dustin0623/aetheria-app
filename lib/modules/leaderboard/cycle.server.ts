@@ -16,7 +16,10 @@ import { randomUUID } from "crypto";
 
 import { connectDatabase } from "../../config/database";
 import { config } from "../../config/config";
-import { MarketplaceTreasuryModel } from "../marketplace/models.server";
+import {
+  creditMarketplaceTreasury,
+  drainMarketplaceTreasury,
+} from "../marketplace/marketplace-treasury.repository.server";
 import { sendPearlFromLeaderboardTreasury } from "../treasury/repository.server";
 import {
   CATEGORIES,
@@ -27,11 +30,13 @@ import {
   type RankedWallet,
 } from "./logic";
 import {
-  LeaderboardCycleModel,
+  insertCycle,
+  type CyclePayoutEntry,
+} from "./leaderboard-cycles.repository.server";
+import {
   creditRevenue,
   drainRevenueSource,
-  type CyclePayoutEntry,
-} from "./models.server";
+} from "./revenue-treasury.repository.server";
 import {
   topByCombat,
   topByEngineering,
@@ -49,16 +54,6 @@ export interface CycleResult {
   note?: string;
 }
 
-/** Drain `marketplace-treasury.balance` and reset it atomically. */
-async function drainMarketplaceTreasury(): Promise<number> {
-  const prior = await MarketplaceTreasuryModel.findOneAndUpdate(
-    { key: "fees" },
-    { $set: { balance: 0 } },
-    { upsert: true, returnDocument: "before" },
-  ).lean<{ balance: number } | null>();
-  return prior?.balance ?? 0;
-}
-
 /** Refund a drained-but-undistributed amount back to a revenue source. */
 async function refundRevenue(
   revenueBySource: Record<string, number>,
@@ -71,11 +66,7 @@ async function refundRevenue(
   // Marketplace residue goes back to marketplace-treasury.
   const mkt = revenueBySource.marketplace ?? 0;
   if (mkt > 0) {
-    await MarketplaceTreasuryModel.updateOne(
-      { key: "fees" },
-      { $setOnInsert: { key: "fees" }, $inc: { balance: mkt } },
-      { upsert: true },
-    );
+    await creditMarketplaceTreasury(mkt);
   }
 }
 
@@ -123,7 +114,7 @@ export async function runLeaderboardCycle(
 
   // 2. Floor / leaderboard treasury guard.
   if (totalRevenue < MIN_CYCLE_REVENUE) {
-    await LeaderboardCycleModel.create({
+    await insertCycle({
       cycleId,
       startedAt,
       completedAt: Date.now(),
@@ -141,7 +132,7 @@ export async function runLeaderboardCycle(
   }
   if (!config.leaderboardTreasuryAddress || !config.leaderboardTreasuryPrivateKey) {
     await refundRevenue(revenueBySource);
-    await LeaderboardCycleModel.create({
+    await insertCycle({
       cycleId,
       startedAt,
       completedAt: Date.now(),
@@ -222,7 +213,7 @@ export async function runLeaderboardCycle(
   }
 
   const status: CycleResult["status"] = partial ? "partial" : "ok";
-  await LeaderboardCycleModel.create({
+  await insertCycle({
     cycleId,
     startedAt,
     completedAt: Date.now(),

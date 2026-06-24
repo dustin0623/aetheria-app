@@ -4,8 +4,7 @@
  * GAME_TREASURY_ADDRESS. Only PEARL/SOL are credited — BIOLUMEN never
  * moves on-chain.
  */
-import { connectDatabase } from "../../config/database";
-import { DepositModel } from "../../modules/deposits/model.server";
+import { insertDeposit } from "../../modules/deposits/repository.server";
 import { creditPearl } from "../../modules/players/repository.server";
 
 export interface CreditDepositInput {
@@ -24,20 +23,14 @@ export type CreditDepositResult =
 export async function execute(
   input: CreditDepositInput,
 ): Promise<CreditDepositResult> {
-  await connectDatabase();
-  try {
-    await DepositModel.create({
-      signature: input.signature,
-      wallet: input.wallet,
-      token: input.token,
-      amount: input.amount,
-      creditedAt: Date.now(),
-    });
-  } catch (err: unknown) {
-    if ((err as { code?: number })?.code === 11000) {
-      return { status: "duplicate" };
-    }
-    throw err;
+  const inserted = await insertDeposit({
+    signature: input.signature,
+    wallet: input.wallet,
+    token: input.token,
+    amount: input.amount,
+  });
+  if (!inserted) {
+    return { status: "duplicate" };
   }
 
   if (input.token === "PEARL") {

@@ -10,16 +10,20 @@
  *   3. Insert pending unlock with `availableAt = now + 7d`. The unique
  *      index on `requestId` makes a dispatcher retry a no-op.
  */
-import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  creditStake,
+  debitStake,
+  getPlayerBalances,
+} from "../../modules/players/repository.server";
 import {
   computeAvailableAt,
   isValidAmount,
 } from "../../modules/staking/logic";
+import { insertStakeLog } from "../../modules/staking/stake-log.repository.server";
 import {
-  StakeLogModel,
-  StakeUnlockModel,
-} from "../../modules/staking/models.server";
+  findUnlockByRequestId,
+  insertUnlock,
+} from "../../modules/staking/stake-unlocks.repository.server";
 
 export interface UnstakeInput {
   requestId: string;
@@ -44,17 +48,11 @@ export async function execute(rawInput: unknown): Promise<UnstakeResult> {
   const input = rawInput as UnstakeInput;
   if (!isValidAmount(input.amount)) return { status: "invalid-amount" };
 
-  await connectDatabase();
-
   // If we've already processed this requestId, return its outcome instead of
   // double-debiting the player's stake on a dispatcher retry.
-  const existing = await StakeUnlockModel.findOne({
-    requestId: input.requestId,
-  }).lean();
+  const existing = await findUnlockByRequestId(input.requestId);
   if (existing) {
-    const player = await PlayerModel.findOne({ wallet: input.wallet })
-      .select({ hiveEngineStake: 1 })
-      .lean<{ hiveEngineStake: number }>();
+    const player = await getPlayerBalances(input.wallet);
     return {
       status: "ok",
       amount: existing.amount,
@@ -64,23 +62,10 @@ export async function execute(rawInput: unknown): Promise<UnstakeResult> {
     };
   }
 
-  const updated = await PlayerModel.findOneAndUpdate(
-    {
-      wallet: input.wallet,
-      accessRevoked: false,
-      hiveEngineStake: { $gte: input.amount },
-    },
-    {
-      $inc: { hiveEngineStake: -input.amount, version: 1 },
-    },
-    { new: true },
-  ).lean<{ hiveEngineStake: number; scrap: number }>();
+  const updated = await debitStake(input.wallet, input.amount);
 
   if (!updated) {
-    const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-      hiveEngineStake: number;
-      accessRevoked: boolean;
-    }>();
+    const player = await getPlayerBalances(input.wallet);
     if (!player) return { status: "unknown-player" };
     if (player.accessRevoked) return { status: "access-revoked" };
     return {
@@ -93,38 +78,27 @@ export async function execute(rawInput: unknown): Promise<UnstakeResult> {
   const now = Date.now();
   const availableAt = computeAvailableAt(now);
 
-  try {
-    await StakeUnlockModel.create({
-      requestId: input.requestId,
-      wallet: input.wallet,
-      amount: input.amount,
-      createdAt: now,
-      availableAt,
-      claimed: false,
-      claimedAt: null,
-    });
-  } catch (err: unknown) {
+  const inserted = await insertUnlock({
+    requestId: input.requestId,
+    wallet: input.wallet,
+    amount: input.amount,
+    createdAt: now,
+    availableAt,
+  });
+  if (!inserted) {
     // Race-loss to a concurrent retry — refund the stake debit and read winner.
-    if ((err as { code?: number })?.code === 11000) {
-      await PlayerModel.updateOne(
-        { wallet: input.wallet },
-        { $inc: { hiveEngineStake: input.amount, version: 1 } },
-      );
-      const winner = await StakeUnlockModel.findOne({
-        requestId: input.requestId,
-      }).lean<{ availableAt: number; amount: number }>();
-      return {
-        status: "ok",
-        amount: winner?.amount ?? input.amount,
-        newStake: updated.hiveEngineStake + input.amount,
-        availableAt: winner?.availableAt ?? availableAt,
-        cooldownMs: Math.max(0, (winner?.availableAt ?? availableAt) - now),
-      };
-    }
-    throw err;
+    await creditStake(input.wallet, input.amount);
+    const winner = await findUnlockByRequestId(input.requestId);
+    return {
+      status: "ok",
+      amount: winner?.amount ?? input.amount,
+      newStake: updated.hiveEngineStake + input.amount,
+      availableAt: winner?.availableAt ?? availableAt,
+      cooldownMs: Math.max(0, (winner?.availableAt ?? availableAt) - now),
+    };
   }
 
-  await StakeLogModel.create({
+  await insertStakeLog({
     requestId: input.requestId,
     wallet: input.wallet,
     action: "unstake",
@@ -133,8 +107,6 @@ export async function execute(rawInput: unknown): Promise<UnstakeResult> {
     newScrap: updated.scrap,
     availableAt,
     time: new Date(now),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return {

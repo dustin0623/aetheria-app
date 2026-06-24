@@ -88,35 +88,3 @@ export const LeaderboardCycleModel: Model<LeaderboardCycleDoc> =
     "LeaderboardCycle",
     LeaderboardCycleSchema,
   );
-
-/**
- * Atomically drain a revenue source's balance, returning the prior value.
- * Uses `returnDocument: 'before'` so concurrent debits credited mid-drain
- * stay in the post-drain balance for the next cycle.
- */
-export async function drainRevenueSource(
-  key: RevenueSource,
-): Promise<number> {
-  const prior = await RevenueTreasuryModel.findOneAndUpdate(
-    { key },
-    { $set: { balance: 0 } },
-    { upsert: true, returnDocument: "before" },
-  ).lean<{ balance: number } | null>();
-  return prior?.balance ?? 0;
-}
-
-/** Credit a revenue source. Called by handlers (chest buys, marketplace fees, …). */
-export async function creditRevenue(
-  key: RevenueSource,
-  amount: number,
-): Promise<void> {
-  if (!Number.isFinite(amount) || amount <= 0) return;
-  await RevenueTreasuryModel.updateOne(
-    { key },
-    {
-      $setOnInsert: { key },
-      $inc: { balance: amount, lifetime: amount },
-    },
-    { upsert: true },
-  );
-}
