@@ -186,7 +186,7 @@ export async function setRelicListing(
 export async function delistRelicStack(
   wallet: string,
   type: string,
-): Promise<{ listed: boolean } | null> {
+): Promise<RelicDoc | null> {
   await connectDatabase();
   return RelicModel.findOneAndUpdate(
     { wallet, type, "market.listed": true },

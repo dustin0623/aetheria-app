@@ -6,13 +6,13 @@
 import {
   computeMineRate,
   computeDecayMultiplier,
-} from "@lib/modules/mining/logic";
+} from "@lib/shared/mining";
 import {
   MAX_ATTACKS,
   ATTACK_REGEN_MINUTES,
   ATTACK_DECAY_DAYS,
-} from "@lib/modules/combat/logic";
-import { quoteUpgrade } from "@lib/modules/upgrades/logic";
+} from "@lib/modules/battle-logs/logic";
+import { quoteUpgrade } from "@lib/modules/players/logic";
 import type { AuthProfile } from "@/components/providers/auth-provider";
 import type {
   Charge,

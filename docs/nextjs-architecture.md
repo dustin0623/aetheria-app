@@ -85,55 +85,79 @@ All runtimes share the same application layer.
 ```
 /app
 ├── api/
-├── (dashboard)/
+│   └── auth/           (gate, login, logout, me, claim-username)
+├── game/               (inventory, abyss, battles, market, quests, …)
 ├── login/
-├── register/
 ├── layout.tsx
 └── page.tsx
 
 /components
 ├── ui/
-└── shared/
+└── providers/          (auth-provider, query-provider, …)
 
 /lib
 ├── config/
-│   ├── config.ts
+│   ├── config.ts       ← ONLY file allowed to read process.env
 │   └── database.ts
 │
-├── modules/
+├── modules/            (one folder per DB collection; 30 modules)
 │   ├── players/
 │   │   ├── model.server.ts
 │   │   ├── repository.server.ts
 │   │   ├── logic.ts
 │   │   ├── types.ts
-│   │   └── test.ts
+│   │   └── logic.test.ts
 │   │
-│   ├── auth/
-│   ├── quests/
-│   ├── marketplace/
-│   └── ...
+│   ├── battle-logs/    (renamed from combat/ in Phase 3)
+│   ├── hunt-logs/      (renamed from hunts/ in Phase 3)
+│   ├── crates/
+│   ├── items/
+│   ├── relics/
+│   ├── consumables/
+│   ├── active-quests/
+│   ├── quest-log/
+│   ├── quest-board/
+│   ├── quest-templates/
+│   ├── item-templates/
+│   ├── leaderboard-cycles/
+│   ├── marketplace-logs/
+│   ├── marketplace-treasury/
+│   ├── revenue-treasury/
+│   ├── tokens/
+│   ├── treasury/
+│   └── …               (deposits, withdrawals, shards, stake-log, …)
 │
-├── events/
+├── shared/             (cross-module pure utilities — no DB access)
+│   ├── auth/           (session-token, gate-check, signature, …)
+│   ├── mining.ts
+│   └── rng.ts
+│
+├── events/             (29 event handlers; each folder has action.server.ts)
 │   ├── login-player/
-│   │   ├── action.server.ts
-│   │   └── test.ts
-│   │
+│   │   └── action.server.ts
 │   ├── claim-username/
-│   ├── start-quest/
-│   └── ...
+│   ├── check-gate/
+│   ├── get-player-session/
+│   ├── hunt-boss/
+│   ├── raid-player/
+│   └── …               (buy-chest, open-chest, start-quest, stake, …)
 │
-└── utils.ts
+└── dispatch.ts         (idempotent event dispatcher)
 
 /server
 ├── worker/
 │   ├── index.ts
-│   ├── jobs/
-│   └── scheduler/
+│   ├── jobs/           (gate-sweep, lb-rewards)
+│   └── scheduler.ts
 │
 └── aetheria-smart-contract/
     ├── index.ts
     ├── context.ts
     └── lib/
+
+/src                    (client-only code — never imported by server files)
+└── lib/
+    └── game/           (derive.ts, store.tsx, source.ts — React hooks + formulas)
 ```
 
 ---

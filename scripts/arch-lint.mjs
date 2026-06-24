@@ -1,23 +1,20 @@
 #!/usr/bin/env node
 /**
- * Architecture lint — measures violations of the canonical architecture
- * defined in docs/nextjs-architecture.md.
+ * Architecture lint — CI gate enforcing the canonical layer rules defined in
+ * docs/nextjs-architecture.md. Runs as `pnpm arch-lint` (--strict by default).
  *
- * It does NOT fail the build (yet). It walks the source tree and prints a
- * count for each forbidden pattern so progress through the remediation plan
- * (docs/architecture-fix-plan.md) is measurable.
+ * All 5 categories were driven to 0 during the Phase 0–7 remediation plan
+ * (docs/architecture-fix-plan.md). Any future violation fails the process.
  *
  * Categories:
  *   1. process.env read outside lib/config/config.ts
  *   2. model imports (*model.server / *models.server) outside repository.server.ts
  *   3. repository imports inside app/, components/, server/
- *   4. stale lib/modules/auth/ imports (auth was moved to lib/shared/auth/ in Phase 4)
- *   5. imports from deleted legacy multi-collection folders (nft/, quests/, marketplace/)
- *      that were split into single-collection modules in Phase 3
+ *   4. stale lib/modules/auth/ imports (auth moved to lib/shared/auth/ in Phase 4)
+ *   5. imports from deleted legacy multi-collection folder roots (Phase 6)
  *
- * Usage:  node scripts/arch-lint.mjs
- * Exit code is always 0 unless --strict is passed, in which case a non-zero
- * total fails the process (useful as a CI guard once counts reach 0).
+ * Usage:  node scripts/arch-lint.mjs [--strict]
+ * --strict causes a non-zero exit on any violation (enabled by default in package.json).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";

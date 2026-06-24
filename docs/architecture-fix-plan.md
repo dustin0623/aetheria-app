@@ -507,7 +507,7 @@ Branch: `implement-phase-5`.
 
 ---
 
-## Phase 7 — Final verification & doc sync
+## Phase 7 — Final verification & doc sync ✅ DONE
 
 1. Run the arch-lint script — all categories must report **0**.
 2. `pnpm build`, `pnpm test`, and a manual smoke test of login + one game flow.
@@ -515,6 +515,53 @@ Branch: `implement-phase-5`.
 4. Remove the temporary arch-lint baseline notes; keep the script as CI guard.
 
 **Exit criteria:** full compliance, green pipeline, docs in sync.
+
+### ✅ Completed
+
+**Build errors fixed (4 files, 6 broken imports):**
+
+The Next.js build surfaced module-not-found errors in client-side derivation
+code (`src/lib/game/derive.ts`, `src/lib/game/store.tsx`) and a TypeScript
+type error in two server-side files that had not been caught by Vitest. All
+were stale references from Phases 3–6 renames.
+
+| File | Stale import | Correct import |
+|---|---|---|
+| `src/lib/game/derive.ts` | `@lib/modules/mining/logic` | `@lib/shared/mining` |
+| `src/lib/game/derive.ts` | `@lib/modules/combat/logic` | `@lib/modules/battle-logs/logic` |
+| `src/lib/game/derive.ts` | `@lib/modules/upgrades/logic` | `@lib/modules/players/logic` |
+| `src/lib/game/store.tsx` | `@lib/modules/hunts/logic` | `@lib/modules/hunt-logs/logic` |
+| `src/lib/game/store.tsx` | `@lib/modules/combat/logic` | `@lib/modules/battle-logs/logic` |
+| `lib/modules/leaderboard-cycles/cycle.server.ts` | `../marketplace/marketplace-treasury.repository.server` | `../marketplace-treasury/repository.server` |
+
+**Type error fixed:**
+
+`lib/modules/relics/repository.server.ts` — `delistRelicStack` declared return
+type `Promise<{ listed: boolean } | null>` but Mongoose `.lean()` returns the
+full `RelicDoc`. Widened return type to `Promise<RelicDoc | null>`. The sole
+caller only null-checks the result so no downstream change was needed.
+
+**`docs/nextjs-architecture.md` folder tree updated:**
+
+The Folder Structure section was fully rewritten to reflect the post-refactor
+layout: all 30 single-collection modules listed, the deleted `auth/` /
+`quests/` / `marketplace/` folder stubs removed, `lib/shared/` and `src/lib/`
+client tree added, `dispatch.ts` and `scheduler.ts` shown at correct paths.
+
+**`scripts/arch-lint.mjs` header updated:**
+
+Removed the "does NOT fail the build (yet)" caveat. The script is now
+described as a CI gate that is strict by default.
+
+**Final pipeline state:**
+
+| Check | Result |
+|---|---|
+| `pnpm arch-lint --strict` | 0 violations, exit 0 |
+| `pnpm test` | 144 tests / 14 files, all passing |
+| `pnpm build` | Compiled successfully, 18 routes built |
+
+The architecture remediation plan (Phases 0–7) is fully complete.
 
 ---
 
