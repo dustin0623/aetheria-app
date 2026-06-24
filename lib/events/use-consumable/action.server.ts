@@ -14,8 +14,11 @@ import {
   isConsumableKey,
   type ConsumableKey,
 } from "../../modules/marketplace/consumables";
-import { ConsumableModel } from "../../modules/marketplace/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import { burnOneConsumable } from "../../modules/consumables/repository.server";
+import {
+  applyConsumableEffect,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 
 export interface UseConsumableInput {
   requestId: string;
@@ -38,46 +41,28 @@ export async function execute(
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
   const storageType = consumableStorageType(input.key);
 
   // Atomic burn: only proceeds if the player has ≥ 1 held.
-  const burnt = await ConsumableModel.findOneAndUpdate(
-    {
-      wallet: input.wallet,
-      type: storageType,
-      amount: { $gte: 1 },
-    },
-    { $inc: { amount: -1, version: 1 } },
-    { new: true },
-  ).lean<{ amount: number }>();
+  const burnt = await burnOneConsumable(input.wallet, storageType);
   if (!burnt) return { status: "none-held" };
 
   const effect = CONSUMABLES[input.key];
   const now = Date.now();
 
-  if (effect.custom === "reset-boss-cooldowns") {
-    await PlayerModel.updateOne(
-      { wallet: input.wallet },
-      {
-        $set: { "boss_data.$[].lastBattle": now - 14_400_000 },
-        $inc: { version: 1 },
-      },
-    );
-  } else if (effect.inc) {
-    const update: Record<string, unknown> = {
-      $inc: { [effect.inc.field]: effect.inc.delta, version: 1 },
-    };
-    if (effect.pushTime) {
-      update.$push = { [effect.pushTime]: now };
-    }
-    await PlayerModel.updateOne({ wallet: input.wallet }, update);
-  }
+  await applyConsumableEffect(
+    input.wallet,
+    {
+      resetBossCooldowns: effect.custom === "reset-boss-cooldowns",
+      inc: effect.inc ? { [effect.inc.field]: effect.inc.delta } : undefined,
+      pushTime: effect.pushTime,
+    },
+    now,
+  );
 
   return { status: "ok", key: input.key, remaining: burnt.amount };
 }

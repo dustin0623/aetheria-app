@@ -9,13 +9,15 @@
  */
 import { connectDatabase } from "../../config/database";
 import { FORGE_RELIC_COST } from "../../modules/marketplace/consumables";
+import { createCrate } from "../../modules/crates/repository.server";
+import { insertNftDrop } from "../../modules/nft-drops/repository.server";
+import { nextCrateNumber } from "../../modules/crate-count/repository.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
 import {
-  CrateCountModel,
-  CrateModel,
-  NftDropModel,
-} from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
-import { RelicModel } from "../../modules/quests/models.server";
+  debitRelicForForge,
+  findRelicBalance,
+  snapRelicMarketAmount,
+} from "../../modules/relics/repository.server";
 import type { CrateRarity } from "../../modules/nft/crate-loot";
 
 const RARITIES: CrateRarity[] = [
@@ -53,32 +55,21 @@ export async function execute(rawInput: unknown): Promise<ForgeChestResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
   const relicType = `${rarity}_relics`;
 
   // Atomic relic burn — also blocks burning the listed portion of a stack.
-  const debited = await RelicModel.findOneAndUpdate(
-    {
-      wallet: input.wallet,
-      type: relicType,
-      amount: { $gte: FORGE_RELIC_COST },
-    },
-    { $inc: { amount: -FORGE_RELIC_COST, version: 1 } },
-    { new: true },
-  ).lean<{ amount: number; market: { listed: boolean; amount: number } }>();
+  const debited = await debitRelicForForge({
+    wallet: input.wallet,
+    relicType,
+    amount: FORGE_RELIC_COST,
+  });
 
   if (!debited) {
-    const have = await RelicModel.findOne({
-      wallet: input.wallet,
-      type: relicType,
-    })
-      .select({ amount: 1 })
-      .lean<{ amount: number }>();
+    const have = await findRelicBalance(input.wallet, relicType);
     return {
       status: "insufficient-relics",
       required: FORGE_RELIC_COST,
@@ -87,47 +78,31 @@ export async function execute(rawInput: unknown): Promise<ForgeChestResult> {
   }
 
   // If the debit pushed held below the listed amount, snap market.amount down.
-  if (
-    debited.market.listed &&
-    debited.market.amount > debited.amount
-  ) {
-    await RelicModel.updateOne(
-      { wallet: input.wallet, type: relicType },
-      { $set: { "market.amount": debited.amount } },
-    );
+  if (debited.market.listed && debited.market.amount > debited.amount) {
+    await snapRelicMarketAmount(input.wallet, relicType, debited.amount);
   }
 
-  const counter = await CrateCountModel.findOneAndUpdate(
-    { supply: "total" },
-    { $inc: { count: 1 } },
-    { new: true, upsert: true },
-  ).lean<{ count: number }>();
-  const item_number = counter?.count ?? 1;
+  const item_number = await nextCrateNumber();
 
   const name =
     rarity.charAt(0).toUpperCase() + rarity.slice(1) + " Sealed Chest";
 
-  await CrateModel.create({
+  await createCrate({
     item_number,
     name,
     rarity,
     owner: input.wallet,
     image: `ipfs://mareth/chest/${rarity}.png`,
-    equipped: false,
-    burnt: false,
     source: "forge",
-    chainMint: null,
   });
 
-  await NftDropModel.create({
+  await insertNftDrop({
     requestId: input.requestId,
     item_number,
     name,
     rarity,
     owner: input.wallet,
     source: "forge",
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return {

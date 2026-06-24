@@ -355,6 +355,200 @@ export async function topWalletsByCombat(
     .slice(0, limit);
 }
 
+// ── Event helpers (Phase 2) ────────────────────────────────────────────────
+
+/**
+ * Reads only the fields events need for access + balance checks.
+ * Avoids loading the full PlayerDoc when only a guard check is needed.
+ */
+export async function findPlayerAccessAndScrap(wallet: string): Promise<{
+  accessRevoked: boolean;
+  scrap: number;
+  username: string;
+  items: Record<string, { item_number?: number; item_equipped?: boolean }>;
+  stats?: Record<string, number>;
+  favor?: number;
+} | null> {
+  await connectDatabase();
+  return PlayerModel.findOne({ wallet })
+    .select({ accessRevoked: 1, scrap: 1, username: 1, items: 1, stats: 1, favor: 1, _id: 0 })
+    .lean<{
+      accessRevoked: boolean;
+      scrap: number;
+      username: string;
+      items: Record<string, { item_number?: number; item_equipped?: boolean }>;
+      stats?: Record<string, number>;
+      favor?: number;
+    }>();
+}
+
+/**
+ * Atomic PEARL debit guarded by `scrap >= amount`. Returns the new scrap
+ * balance, or null if the guard fails (insufficient balance / not found).
+ */
+export async function debitPearlReturningBalance(
+  wallet: string,
+  amount: number,
+): Promise<{ scrap: number } | null> {
+  await connectDatabase();
+  return PlayerModel.findOneAndUpdate(
+    { wallet, scrap: { $gte: amount } },
+    { $inc: { scrap: -amount, version: 1 } },
+    { new: true },
+  ).lean<{ scrap: number }>();
+}
+
+/**
+ * Credits PEARL to a wallet with a version bump (used for seller payouts).
+ */
+export async function creditPearlVersioned(
+  wallet: string,
+  amount: number,
+): Promise<void> {
+  await connectDatabase();
+  await PlayerModel.updateOne({ wallet }, { $inc: { scrap: amount, version: 1 } });
+}
+
+/**
+ * Atomic salvage credit — credits `value` PEARL and returns the new balance.
+ * Null = player not found.
+ */
+export async function creditSalvageValue(
+  wallet: string,
+  value: number,
+): Promise<{ scrap: number } | null> {
+  await connectDatabase();
+  return PlayerModel.findOneAndUpdate(
+    { wallet },
+    { $inc: { scrap: value, version: 1 } },
+    { new: true },
+  ).lean<{ scrap: number }>();
+}
+
+/**
+ * Writes a single equipment slot on the player. Used by equip-item and
+ * unequip-item to set or clear the active item in a slot.
+ */
+export async function updatePlayerSlot(
+  wallet: string,
+  slot: string,
+  slotValue: Record<string, unknown>,
+): Promise<void> {
+  await connectDatabase();
+  await PlayerModel.updateOne(
+    { wallet },
+    { $set: { [`items.${slot}`]: slotValue }, $inc: { version: 1 } },
+  );
+}
+
+/**
+ * Increments a player's XP after completing a quest.
+ */
+export async function creditQuestXp(
+  wallet: string,
+  xpGain: number,
+): Promise<void> {
+  await connectDatabase();
+  await PlayerModel.updateOne({ wallet }, { $inc: { experience: xpGain, version: 1 } });
+}
+
+/**
+ * Atomic PEARL debit for quest start, guarded by `scrap >= cost`.
+ * Returns the updated doc (for username / stats reads) or null on guard fail.
+ */
+export async function debitQuestPearl(
+  wallet: string,
+  cost: number,
+): Promise<{
+  scrap: number;
+  username: string;
+  stats?: Record<string, number>;
+  items?: Record<string, unknown>;
+} | null> {
+  await connectDatabase();
+  return PlayerModel.findOneAndUpdate(
+    { wallet, scrap: { $gte: cost } },
+    { $inc: { scrap: -cost, version: 1 } },
+    { new: true },
+  ).lean<{
+    scrap: number;
+    username: string;
+    stats?: Record<string, number>;
+    items?: Record<string, unknown>;
+  }>();
+}
+
+/**
+ * Refunds a quest PEARL debit (used when start-quest loses an idempotency race).
+ */
+export async function refundQuestPearl(
+  wallet: string,
+  amount: number,
+): Promise<void> {
+  await connectDatabase();
+  await PlayerModel.updateOne({ wallet }, { $inc: { scrap: amount, version: 1 } });
+}
+
+/**
+ * Applies a consumable side-effect to the player. The `inc` map contains
+ * field → delta entries; `resetBossCooldowns` resets all boss lastBattle values.
+ */
+export async function applyConsumableEffect(
+  wallet: string,
+  effect: {
+    inc?: Record<string, number>;
+    pushTime?: string;
+    resetBossCooldowns?: boolean;
+  },
+  now: number,
+): Promise<void> {
+  await connectDatabase();
+  if (effect.resetBossCooldowns) {
+    await PlayerModel.updateOne(
+      { wallet },
+      {
+        $set: { "boss_data.$[].lastBattle": now - 14_400_000 },
+        $inc: { version: 1 },
+      },
+    );
+  } else if (effect.inc) {
+    const update: Record<string, unknown> = {
+      $inc: { ...effect.inc, version: 1 },
+    };
+    if (effect.pushTime) {
+      update.$push = { [effect.pushTime]: now };
+    }
+    await PlayerModel.updateOne({ wallet }, update);
+  }
+}
+
+/**
+ * Atomically applies a stat upgrade: debits `cost` PEARL, increments the
+ * stat field, grants XP, and records the upgrade time. Guarded by
+ * `scrap >= cost`. Returns the updated doc or null on guard fail.
+ */
+export async function applyUpgradeStat(
+  wallet: string,
+  cost: number,
+  statField: string,
+  increment: number,
+  now: number,
+): Promise<{ scrap: number; stats: Record<string, number>; favor: number } | null> {
+  await connectDatabase();
+  return PlayerModel.findOneAndUpdate(
+    { wallet, scrap: { $gte: cost } },
+    {
+      $inc: {
+        scrap: -cost,
+        experience: cost,
+        [statField]: increment,
+      },
+      $set: { last_upgrade_time: now },
+    },
+    { new: true },
+  ).lean<{ scrap: number; stats: Record<string, number>; favor: number }>();
+}
+
 /** Top wallets by current stake. */
 export async function topWalletsByStake(
   limit: number,

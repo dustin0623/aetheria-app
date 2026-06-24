@@ -12,7 +12,11 @@
 import mongoose from "mongoose";
 
 import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  debitQuestPearl,
+  findPlayerByWallet,
+  refundQuestPearl,
+} from "../../modules/players/repository.server";
 import {
   ensureBoardForToday,
   todayUtcDate,
@@ -29,11 +33,10 @@ import {
   tierStatReq,
 } from "../../modules/quests/logic";
 import type { QuestType, Rarity } from "../../modules/quests/loot";
-import {
-  ActiveQuestModel,
-  QuestLogModel,
-  QuestTemplateModel,
-} from "../../modules/quests/models.server";
+import { countQuestTemplates, findQuestTemplateById } from "../../modules/quest-templates/repository.server";
+import { createActiveQuest, findActiveQuestBySlot } from "../../modules/active-quests/repository.server";
+import { findBoardByDate } from "../../modules/quest-board/repository.server";
+import { insertQuestLog } from "../../modules/quest-log/repository.server";
 import { seedQuestTemplates } from "../../modules/quests/seed.server";
 
 export interface StartQuestInput {
@@ -75,28 +78,20 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   await connectDatabase();
 
   // Lazy-seed template pool once so board can populate on first run.
-  const templateCount = await QuestTemplateModel.estimatedDocumentCount();
+  const templateCount = await countQuestTemplates();
   if (templateCount === 0) await seedQuestTemplates();
 
   const board = await ensureBoardForToday();
-  const slot = (
-    await import("../../modules/quests/models.server")
-  ).QuestBoardModel
-    ? await (
-        await import("../../modules/quests/models.server")
-      ).QuestBoardModel.findOne({ date: board.date }).lean()
-    : null;
+  const slot = await findBoardByDate(board.date);
   const boardSlot = slot?.slots.find(
     (s) => s.quest_type === input.questType && s.tier === input.tier,
   );
   if (!boardSlot) return { status: "no-board-slot" };
 
-  const template = await QuestTemplateModel.findOne({
-    _id: boardSlot.template_id,
-  }).lean();
+  const template = await findQuestTemplateById(boardSlot.template_id);
   if (!template) return { status: "no-board-slot" };
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean();
+  const player = await findPlayerByWallet(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
@@ -157,14 +152,12 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
     : null;
 
   // Slot lock check (one (type,tier) per day per wallet).
-  const existing = await ActiveQuestModel.findOne({
+  const existing = await findActiveQuestBySlot({
     wallet: input.wallet,
     board_date: board.date,
     quest_type: input.questType,
     tier: input.tier,
-  })
-    .select({ _id: 1 })
-    .lean();
+  });
   if (existing) {
     return {
       status: "already-started",
@@ -177,14 +170,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   const expiresAt = completesAt + 30 * 24 * 3600000;
 
   // Atomic PEARL debit guarded by balance.
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, scrap: { $gte: expectedCost } },
-    {
-      $inc: { scrap: -expectedCost, version: 1 },
-      $set: { last_upgrade_time: now },
-    },
-    { new: true },
-  ).lean<{ scrap: number }>();
+  const debited = await debitQuestPearl(input.wallet, expectedCost);
   if (!debited) {
     return {
       status: "insufficient-balance",
@@ -195,7 +181,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
 
   const questId = new mongoose.Types.ObjectId();
   try {
-    await ActiveQuestModel.create({
+    await createActiveQuest({
       _id: questId,
       wallet: input.wallet,
       username: player.username,
@@ -225,18 +211,13 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
   } catch (err: unknown) {
     // Refund on race-loss (duplicate index hit by concurrent start).
     if ((err as { code?: number })?.code === 11000) {
-      await PlayerModel.updateOne(
-        { wallet: input.wallet },
-        { $inc: { scrap: expectedCost, version: 1 } },
-      );
-      const winner = await ActiveQuestModel.findOne({
+      await refundQuestPearl(input.wallet, expectedCost);
+      const winner = await findActiveQuestBySlot({
         wallet: input.wallet,
         board_date: board.date,
         quest_type: input.questType,
         tier: input.tier,
-      })
-        .select({ _id: 1 })
-        .lean();
+      });
       return {
         status: "already-started",
         questId: String(winner?._id ?? questId),
@@ -245,7 +226,7 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
     throw err;
   }
 
-  await QuestLogModel.create({
+  await insertQuestLog({
     wallet: input.wallet,
     username: player.username,
     action: "start",
@@ -257,8 +238,6 @@ export async function execute(rawInput: unknown): Promise<StartQuestResult> {
     started_at: now,
     pearl_paid: expectedCost,
     time: new Date(),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   todayUtcDate(); // keep import alive for type-narrowing helper

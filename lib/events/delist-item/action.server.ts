@@ -10,13 +10,11 @@ import { Types } from "mongoose";
 
 import { connectDatabase } from "../../config/database";
 import type { ListingKind } from "../../modules/marketplace/logic";
-import {
-  ConsumableModel,
-  MarketplaceLogModel,
-} from "../../modules/marketplace/models.server";
-import { ItemModel } from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
-import { RelicModel } from "../../modules/quests/models.server";
+import { delistConsumableStack } from "../../modules/consumables/repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
+import { delistItem } from "../../modules/items/repository.server";
+import { findPlayerAccessAndScrap } from "../../modules/players/repository.server";
+import { delistRelicStack } from "../../modules/relics/repository.server";
 
 export interface DelistItemInput {
   requestId: string;
@@ -40,9 +38,7 @@ export async function execute(rawInput: unknown): Promise<DelistItemResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1 })
-    .lean<{ accessRevoked: boolean }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
@@ -52,26 +48,10 @@ export async function execute(rawInput: unknown): Promise<DelistItemResult> {
     const filter = Types.ObjectId.isValid(input.refId)
       ? { _id: new Types.ObjectId(input.refId) }
       : { item_number: Number(input.refId) };
-    const updated = await ItemModel.findOneAndUpdate(
-      {
-        ...filter,
-        owner: input.wallet,
-        "market.listed": true,
-      } as Record<string, unknown>,
-      {
-        $set: {
-          "market.listed": false,
-          "market.price": 0,
-          "market.seller": null,
-          "market.created": 0,
-        },
-        $inc: { version: 1 },
-      },
-      { new: true },
-    ).lean<{ item_number: number }>();
+    const updated = await delistItem(filter as Record<string, unknown>, input.wallet);
     if (!updated) return { status: "not-listed" };
 
-    await MarketplaceLogModel.create({
+    await insertMarketplaceLog({
       requestId: input.requestId,
       action: "delist",
       kind: "item",
@@ -83,34 +63,15 @@ export async function execute(rawInput: unknown): Promise<DelistItemResult> {
       total: 0,
       fee: 0,
       time: new Date(now),
-    }).catch((err: { code?: number }) => {
-      if (err?.code !== 11000) throw err;
     });
     return { status: "ok", kind: "item", refId: String(updated.item_number) };
   }
 
-  const Model = input.kind === "relic" ? RelicModel : ConsumableModel;
-  const updated = await Model.findOneAndUpdate(
-    {
-      wallet: input.wallet,
-      type: input.refId,
-      "market.listed": true,
-    },
-    {
-      $set: {
-        "market.listed": false,
-        "market.amount": 0,
-        "market.price": 0,
-        "market.seller": null,
-        "market.created": 0,
-      },
-      $inc: { version: 1 },
-    },
-    { new: true },
-  ).lean();
+  const delistStack = input.kind === "relic" ? delistRelicStack : delistConsumableStack;
+  const updated = await delistStack(input.wallet, input.refId);
   if (!updated) return { status: "not-listed" };
 
-  await MarketplaceLogModel.create({
+  await insertMarketplaceLog({
     requestId: input.requestId,
     action: "delist",
     kind: input.kind,
@@ -122,8 +83,6 @@ export async function execute(rawInput: unknown): Promise<DelistItemResult> {
     total: 0,
     fee: 0,
     time: new Date(now),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return { status: "ok", kind: input.kind, refId: input.refId };

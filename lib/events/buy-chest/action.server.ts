@@ -18,19 +18,20 @@
  * starts over (matches TerraCore's behaviour from the spec).
  */
 import { connectDatabase } from "../../config/database";
-import { creditRevenue } from "../../modules/leaderboard/models.server";
-import {
-  CrateCountModel,
-  CrateModel,
-  NftDropModel,
-  PriceFeedModel,
-} from "../../modules/nft/models.server";
+import { creditRevenue } from "../../modules/revenue-treasury/repository.server";
+import { findLivePriceFeed } from "../../modules/price-feed/repository.server";
+import { createCrate } from "../../modules/crates/repository.server";
+import { insertNftDrop } from "../../modules/nft-drops/repository.server";
+import { nextCrateNumber } from "../../modules/crate-count/repository.server";
 import {
   isPurchasable,
   quoteChest,
   type PurchasableRarity,
 } from "../../modules/nft/pricing";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  debitPearlReturningBalance,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 
 const ALLOWED: PurchasableRarity[] = ["common", "uncommon", "rare", "epic"];
 
@@ -64,10 +65,7 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
 
   await connectDatabase();
 
-  const feed = await PriceFeedModel.findOne({ key: "live" }).lean<{
-    price: number;
-    scrap_usd: number;
-  }>();
+  const feed = await findLivePriceFeed();
   const price = quoteChest(rarity, {
     price: feed?.price ?? 1000,
     scrap_usd: feed?.scrap_usd ?? 0.0001,
@@ -75,15 +73,10 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
 
   // Atomic debit with scrap floor check.
   const now = Date.now();
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, accessRevoked: false, scrap: { $gte: price } },
-    { $inc: { scrap: -price }, $set: { last_upgrade_time: now } },
-    { new: true },
-  ).lean<{ scrap: number; accessRevoked: boolean }>();
+  const debited = await debitPearlReturningBalance(input.wallet, price);
 
   if (!debited) {
-    const player = await PlayerModel.findOne({ wallet: input.wallet })
-      .lean<{ scrap: number; accessRevoked: boolean }>();
+    const player = await findPlayerAccessAndScrap(input.wallet);
     if (!player) return { status: "unknown-player" };
     if (player.accessRevoked) return { status: "access-revoked" };
     return {
@@ -93,31 +86,22 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
     };
   }
 
-  // Bump global crate counter — `findOneAndUpdate` with $inc returns the
-  // new value, giving us a serialised item_number.
-  const counter = await CrateCountModel.findOneAndUpdate(
-    { supply: "total" },
-    { $inc: { count: 1 } },
-    { new: true, upsert: true },
-  ).lean<{ count: number }>();
-  const item_number = counter?.count ?? 1;
+  // Bump global crate counter — serialised item_number via repository.
+  const item_number = await nextCrateNumber();
 
   const name =
     rarity.charAt(0).toUpperCase() + rarity.slice(1) + " Sealed Chest";
 
-  await CrateModel.create({
+  await createCrate({
     item_number,
     name,
     rarity,
     owner: input.wallet,
     image: `ipfs://mareth/chest/${rarity}.png`,
-    equipped: false,
-    burnt: false,
     source: "purchase",
-    chainMint: null,
   });
 
-  await NftDropModel.create({
+  await insertNftDrop({
     requestId: input.requestId,
     item_number,
     name,

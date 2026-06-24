@@ -15,11 +15,12 @@
 import { Types } from "mongoose";
 import { connectDatabase } from "../../config/database";
 import { salvageValue } from "../../modules/nft/crate-loot";
+import { findItemForSalvage } from "../../modules/items/repository.server";
+import { insertSalvageLog } from "../../modules/salvage-log/repository.server";
 import {
-  ItemModel,
-  SalvageLogModel,
-} from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
+  creditSalvageValue,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
 
 export interface SalvageItemInput {
   requestId: string;
@@ -48,53 +49,19 @@ export async function execute(
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-    accessRevoked: boolean;
-  }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
-  const salvaged = await ItemModel.findOneAndUpdate(
-    {
-      _id: new Types.ObjectId(input.itemId),
-      owner: input.wallet,
-      equipped: false,
-      salvaged: false,
-      "market.listed": false,
-    } as Record<string, unknown>,
-    {
-      $set: {
-        salvaged: true,
-        owner: null,
-        equipped: false,
-      },
-    },
-    { new: true },
-  ).lean<{
-    item_number: number;
-    rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
-    type: "avatar" | "armor" | "weapon" | "special" | "ship";
-    attributes: {
-      damage: number;
-      defense: number;
-      engineering: number;
-      dodge: number;
-      crit: number;
-      luck: number;
-    };
-  }>();
+  const salvaged = await findItemForSalvage(input.itemId, input.wallet);
 
   if (!salvaged) return { status: "item-not-salvageable" };
 
   const value = salvageValue(salvaged.attributes);
 
-  const credited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet },
-    { $inc: { biolumen: value } },
-    { new: true },
-  ).lean<{ biolumen: number }>();
+  const credited = await creditSalvageValue(input.wallet, value);
 
-  await SalvageLogModel.create({
+  await insertSalvageLog({
     requestId: input.requestId,
     wallet: input.wallet,
     item_number: salvaged.item_number,
@@ -107,6 +74,6 @@ export async function execute(
     status: "ok",
     item_number: salvaged.item_number,
     biolumenAwarded: value,
-    newBiolumen: credited?.biolumen ?? 0,
+    newBiolumen: credited?.scrap ?? 0,
   };
 }

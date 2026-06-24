@@ -12,7 +12,10 @@ import mongoose from "mongoose";
 import seedrandom from "seedrandom";
 
 import { connectDatabase } from "../../config/database";
-import { PlayerModel } from "../../modules/players/model.server";
+import { creditQuestXp } from "../../modules/players/repository.server";
+import { findActiveQuest, markQuestCollected } from "../../modules/active-quests/repository.server";
+import { insertQuestLog } from "../../modules/quest-log/repository.server";
+import { upsertRelicCredit } from "../../modules/relics/repository.server";
 import {
   DEFAULT_INVESTMENT,
   JACKPOT_CHANCE,
@@ -35,11 +38,7 @@ import {
   TIER_XP,
   type RelicMap,
 } from "../../modules/quests/logic";
-import {
-  ActiveQuestModel,
-  QuestLogModel,
-  RelicModel,
-} from "../../modules/quests/models.server";
+
 
 export interface CollectQuestInput {
   requestId: string;
@@ -72,10 +71,7 @@ export async function execute(rawInput: unknown): Promise<CollectQuestResult> {
   }
 
   await connectDatabase();
-  const quest = await ActiveQuestModel.findOne({
-    _id: oid,
-    wallet: input.wallet,
-  }).lean();
+  const quest = await findActiveQuest(oid, input.wallet);
   if (!quest) return { status: "unknown-quest" };
   if (quest.collected) return { status: "already-collected" };
   const now = Date.now();
@@ -166,33 +162,24 @@ export async function execute(rawInput: unknown): Promise<CollectQuestResult> {
   }
 
   // Mark collected first — guard against double-credit if a write fails downstream.
-  const claimed = await ActiveQuestModel.findOneAndUpdate(
-    { _id: oid, wallet: input.wallet, collected: false },
-    { $set: { collected: true, collected_at: now } },
-    { new: true },
-  ).lean();
+  const claimed = await markQuestCollected(oid, input.wallet, now);
   if (!claimed) return { status: "already-collected" };
 
   // Issue relics.
   for (const r of Object.keys(relics) as Rarity[]) {
     if (relics[r] <= 0) continue;
-    await RelicModel.updateOne(
-      { wallet: input.wallet, type: `${r}_relics` },
-      {
-        $setOnInsert: { wallet: input.wallet, username: quest.username, version: 1 },
-        $inc: { amount: relics[r] },
-      },
-      { upsert: true },
-    );
+    await upsertRelicCredit({
+      wallet: input.wallet,
+      username: quest.username,
+      relicType: `${r}_relics`,
+      amount: relics[r],
+    });
   }
 
   const xpGain = TIER_XP[tier] || 25;
-  await PlayerModel.updateOne(
-    { wallet: input.wallet },
-    { $inc: { experience: xpGain, version: 1 } },
-  );
+  await creditQuestXp(input.wallet, xpGain);
 
-  await QuestLogModel.create({
+  await insertQuestLog({
     wallet: input.wallet,
     username: quest.username,
     action: "collect",
@@ -208,8 +195,6 @@ export async function execute(rawInput: unknown): Promise<CollectQuestResult> {
     xp: xpGain,
     seed,
     time: new Date(),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return {

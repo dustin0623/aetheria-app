@@ -29,13 +29,33 @@ import {
   type ListingKind,
 } from "../../modules/marketplace/logic";
 import {
-  ConsumableModel,
-  MarketplaceLogModel,
-  MarketplaceTreasuryModel,
-} from "../../modules/marketplace/models.server";
-import { ItemModel } from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
-import { RelicModel } from "../../modules/quests/models.server";
+  debitConsumableStack,
+  findConsumableStack,
+  restoreConsumableStack,
+  upsertConsumableBuyerStack,
+  updateConsumableStack,
+  clearConsumableListing,
+} from "../../modules/consumables/repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace-logs/repository.server";
+import { accrueMarketplaceFee } from "../../modules/marketplace-treasury/repository.server";
+import {
+  claimItemListing,
+  findItemListing,
+  rollbackItemListing,
+} from "../../modules/items/repository.server";
+import {
+  creditPearlVersioned,
+  debitPearlReturningBalance,
+  findPlayerAccessAndScrap,
+} from "../../modules/players/repository.server";
+import {
+  debitRelicStack,
+  findRelicStack,
+  restoreRelicStack,
+  upsertRelicBuyerStack,
+  updateRelicStack,
+  clearRelicListing,
+} from "../../modules/relics/repository.server";
 
 export interface BuyItemInput {
   requestId: string;
@@ -86,9 +106,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
 
   await connectDatabase();
 
-  const buyer = await PlayerModel.findOne({ wallet: input.wallet })
-    .select({ accessRevoked: 1, scrap: 1 })
-    .lean<{ accessRevoked: boolean; scrap: number }>();
+  const buyer = await findPlayerAccessAndScrap(input.wallet);
   if (!buyer) return { status: "unknown-player" };
   if (buyer.accessRevoked) return { status: "access-revoked" };
 
@@ -100,11 +118,7 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
       ? { _id: new Types.ObjectId(input.refId) }
       : { item_number: Number(input.refId) };
 
-    const listing = await ItemModel.findOne(filter).lean<{
-      owner: string | null;
-      market: { listed: boolean; price: number; seller: string | null };
-      item_number: number;
-    }>();
+    const listing = await findItemListing(filter as Record<string, unknown>);
     if (!listing || !listing.market.listed) return { status: "not-listed" };
     if (listing.market.seller === input.wallet) return { status: "self-buy" };
     if (listing.market.price !== input.expectedUnitPrice) {
@@ -126,48 +140,23 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
     }
 
     // 1. Atomic listing claim — fails if anyone else grabs the listing first.
-    const claimed = await ItemModel.findOneAndUpdate(
-      {
-        ...filter,
-        owner: seller,
-        "market.listed": true,
-        "market.price": total,
-        "market.seller": seller,
-      } as Record<string, unknown>,
-      {
-        $set: {
-          owner: input.wallet,
-          equipped: false,
-          "market.listed": false,
-          "market.price": 0,
-          "market.seller": null,
-          "market.sold": now,
-        },
-        $inc: { version: 1 },
-      },
-      { new: true },
-    ).lean<{ item_number: number }>();
+    const claimFilter = {
+      ...filter,
+      owner: seller,
+      "market.listed": true,
+      "market.price": total,
+      "market.seller": seller,
+    } as Record<string, unknown>;
+    const claimed = await claimItemListing(claimFilter, input.wallet, now);
     if (!claimed) return { status: "not-listed" };
 
     // 2. Settle PEARL. If the buyer debit fails, return the item to the seller.
-    const debited = await PlayerModel.findOneAndUpdate(
-      { wallet: input.wallet, scrap: { $gte: total } },
-      { $inc: { scrap: -total, version: 1 } },
-      { new: true },
-    ).lean<{ scrap: number }>();
+    const debited = await debitPearlReturningBalance(input.wallet, total);
     if (!debited) {
-      await ItemModel.updateOne(
-        { ...filter } as Record<string, unknown>,
-        {
-          $set: {
-            owner: seller,
-            "market.listed": true,
-            "market.price": total,
-            "market.seller": seller,
-            "market.sold": 0,
-          },
-          $inc: { version: 1 },
-        },
+      await rollbackItemListing(
+        filter as Record<string, unknown>,
+        seller,
+        total,
       );
       return {
         status: "insufficient-balance",
@@ -175,11 +164,8 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
         have: buyer.scrap,
       };
     }
-    await PlayerModel.updateOne(
-      { wallet: seller },
-      { $inc: { scrap: split.sellerCredit, version: 1 } },
-    );
-    await skimFee(split.fee, total);
+    await creditPearlVersioned(seller, split.sellerCredit);
+    await accrueMarketplaceFee({ fee: split.fee, volume: total });
     await logBuy(input.requestId, "item", String(claimed.item_number), seller, input.wallet, total, 1, split.fee, now);
 
     return {
@@ -195,17 +181,18 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
   }
 
   // -------------------- stacked path --------------------
-  const Model = input.kind === "relic" ? RelicModel : ConsumableModel;
+  const isRelic = input.kind === "relic";
+  const findStack = isRelic ? findRelicStack : findConsumableStack;
+  const updateStack = isRelic ? updateRelicStack : updateConsumableStack;
+  const upsertBuyer = isRelic ? upsertRelicBuyerStack : upsertConsumableBuyerStack;
+  const debitStack = isRelic ? debitRelicStack : debitConsumableStack;
+  const restoreStack = isRelic ? restoreRelicStack : restoreConsumableStack;
+  const clearListing = isRelic ? clearRelicListing : clearConsumableListing;
+
   const seller = input.seller!;
   if (seller === input.wallet) return { status: "self-buy" };
 
-  const listing = await Model.findOne({
-    wallet: seller,
-    type: input.refId,
-  }).lean<{
-    amount: number;
-    market: { listed: boolean; price: number; amount: number };
-  }>();
+  const listing = await findStack(seller, input.refId);
   if (!listing || !listing.market.listed) return { status: "not-listed" };
   if (listing.market.price !== input.expectedUnitPrice) {
     return { status: "price-changed" };
@@ -229,93 +216,33 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
   }
 
   // 1. Atomic stack debit on seller — guards on both held and listed qty.
-  const sellerStack = await Model.findOneAndUpdate(
-    {
-      wallet: seller,
-      type: input.refId,
-      "market.listed": true,
-      "market.price": input.expectedUnitPrice,
-      amount: { $gte: input.qty },
-      "market.amount": { $gte: input.qty },
-    },
-    {
-      $inc: { amount: -input.qty, "market.amount": -input.qty, version: 1 },
-      $set: { "market.sold": now },
-    },
-    { new: true },
-  ).lean<{ amount: number; market: { amount: number } }>();
+  const sellerStack = await updateStack(seller, input.refId, {
+    $inc: { amount: -input.qty, "market.amount": -input.qty, version: 1 },
+    $set: { "market.sold": now },
+  });
   if (!sellerStack) {
     return { status: "out-of-stock", available: 0 };
   }
   if (sellerStack.market.amount <= 0) {
-    await Model.updateOne(
-      { wallet: seller, type: input.refId },
-      {
-        $set: {
-          "market.listed": false,
-          "market.amount": 0,
-          "market.price": 0,
-          "market.seller": null,
-          "market.created": 0,
-        },
-      },
-    );
+    await clearListing(seller, input.refId);
   }
 
   // 2. Credit buyer's stack (upsert).
-  await Model.updateOne(
-    { wallet: input.wallet, type: input.refId },
-    {
-      $setOnInsert: {
-        wallet: input.wallet,
-        username: input.wallet,
-        type: input.refId,
-        market: {
-          listed: false,
-          amount: 0,
-          price: 0,
-          seller: null,
-          created: 0,
-          sold: 0,
-        },
-      },
-      $inc: { amount: input.qty, version: 1 },
-    },
-    { upsert: true },
-  );
+  await upsertBuyer(input.wallet, input.refId, input.qty);
 
   // 3. Settle PEARL. Roll back the stack move if the buyer debit fails.
-  const debited = await PlayerModel.findOneAndUpdate(
-    { wallet: input.wallet, scrap: { $gte: total } },
-    { $inc: { scrap: -total, version: 1 } },
-    { new: true },
-  ).lean<{ scrap: number }>();
+  const debited = await debitPearlReturningBalance(input.wallet, total);
   if (!debited) {
-    await Model.updateOne(
-      { wallet: input.wallet, type: input.refId },
-      { $inc: { amount: -input.qty, version: 1 } },
-    );
-    await Model.updateOne(
-      { wallet: seller, type: input.refId },
-      {
-        $inc: {
-          amount: input.qty,
-          "market.amount": input.qty,
-          version: 1,
-        },
-      },
-    );
+    await debitStack(input.wallet, input.refId, input.qty);
+    await restoreStack(seller, input.refId, input.qty);
     return {
       status: "insufficient-balance",
       required: total,
       have: buyer.scrap,
     };
   }
-  await PlayerModel.updateOne(
-    { wallet: seller },
-    { $inc: { scrap: split.sellerCredit, version: 1 } },
-  );
-  await skimFee(split.fee, total);
+  await creditPearlVersioned(seller, split.sellerCredit);
+  await accrueMarketplaceFee({ fee: split.fee, volume: total });
   await logBuy(
     input.requestId,
     input.kind,
@@ -340,17 +267,6 @@ export async function execute(rawInput: unknown): Promise<BuyItemResult> {
   };
 }
 
-async function skimFee(fee: number, total: number): Promise<void> {
-  await MarketplaceTreasuryModel.updateOne(
-    { key: "fees" },
-    {
-      $setOnInsert: { key: "fees" },
-      $inc: { balance: fee, lifetimeFees: fee, lifetimeVolume: total },
-    },
-    { upsert: true },
-  );
-}
-
 async function logBuy(
   requestId: string,
   kind: ListingKind,
@@ -362,7 +278,7 @@ async function logBuy(
   fee: number,
   now: number,
 ): Promise<void> {
-  await MarketplaceLogModel.create({
+  await insertMarketplaceLog({
     requestId,
     action: "buy",
     kind,
@@ -374,7 +290,5 @@ async function logBuy(
     total: unitPrice * qty,
     fee,
     time: new Date(now),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 }

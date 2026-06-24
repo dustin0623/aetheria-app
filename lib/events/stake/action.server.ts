@@ -13,7 +13,7 @@ import {
   moveScrapToStake,
 } from "../../modules/players/repository.server";
 import { isValidAmount } from "../../modules/staking/logic";
-import { insertStakeLog } from "../../modules/staking/stake-log.repository.server";
+import { insertStakeLog } from "../../modules/stake-log/repository.server";
 
 export interface StakeInput {
   requestId: string;

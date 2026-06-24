@@ -14,8 +14,15 @@
  */
 import { Types } from "mongoose";
 import { connectDatabase } from "../../config/database";
-import { ItemModel } from "../../modules/nft/models.server";
-import { PlayerModel } from "../../modules/players/model.server";
+import {
+  findItemForEquip,
+  setItemEquipped,
+  unequipItemByNumber,
+} from "../../modules/items/repository.server";
+import {
+  findPlayerAccessAndScrap,
+  updatePlayerSlot,
+} from "../../modules/players/repository.server";
 import type { ItemType } from "../../modules/nft/crate-loot";
 
 export interface EquipItemInput {
@@ -43,35 +50,11 @@ export async function execute(input: EquipItemInput): Promise<EquipItemResult> {
 
   await connectDatabase();
 
-  const player = await PlayerModel.findOne({ wallet: input.wallet }).lean<{
-    accessRevoked: boolean;
-    items: Record<string, { item_number?: number; item_equipped?: boolean }>;
-  }>();
+  const player = await findPlayerAccessAndScrap(input.wallet);
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
-  const item = await ItemModel.findOne({
-    _id: new Types.ObjectId(input.itemId),
-    owner: input.wallet,
-  }).lean<{
-    item_number: number;
-    id: number;
-    type: ItemType;
-    rarity: string;
-    salvaged: boolean;
-    burnt: boolean;
-    equipped: boolean;
-    level: number;
-    market: { listed: boolean };
-    attributes: {
-      damage: number;
-      defense: number;
-      engineering: number;
-      dodge: number;
-      crit: number;
-      luck: number;
-    };
-  }>();
+  const item = await findItemForEquip(input.itemId, input.wallet);
 
   if (!item) return { status: "item-not-found" };
   if (item.salvaged || item.burnt || item.market.listed) {
@@ -88,34 +71,20 @@ export async function execute(input: EquipItemInput): Promise<EquipItemResult> {
     typeof existing.item_number === "number" &&
     existing.item_number !== item.item_number
   ) {
-    await ItemModel.updateOne(
-      { item_number: existing.item_number },
-      { $set: { equipped: false }, $inc: { version: 1 } },
-    );
+    await unequipItemByNumber(existing.item_number);
     unequippedItemNumber = existing.item_number;
   }
 
-  await PlayerModel.updateOne(
-    { wallet: input.wallet },
-    {
-      $set: {
-        [`items.${slot}`]: {
-          item_number: item.item_number,
-          item_id: item.id,
-          item_equipped: true,
-          rarity: item.rarity,
-          level: item.level,
-          attributes: item.attributes,
-        },
-      },
-      $inc: { version: 1 },
-    },
-  );
+  await updatePlayerSlot(input.wallet, slot, {
+    item_number: item.item_number,
+    item_id: item.id,
+    item_equipped: true,
+    rarity: item.rarity,
+    level: item.level,
+    attributes: item.attributes,
+  });
 
-  await ItemModel.updateOne(
-    { _id: new Types.ObjectId(input.itemId) },
-    { $set: { equipped: true }, $inc: { version: 1 } },
-  );
+  await setItemEquipped(input.itemId, true);
 
   return {
     status: "ok",
