@@ -536,17 +536,57 @@ The `/server` directory continues to run as a completely separate Node.js proces
 
 ## Migration Checklist
 
-- [ ] Step 1 — Install Next.js, add scripts
-- [ ] Step 2 — Create `next.config.ts`
-- [ ] Step 3 — Update `tsconfig.json`
-- [ ] Step 4 — Move `styles.css` → `app/globals.css`
-- [ ] Step 5 — Create `app/layout.tsx`
-- [ ] Step 6 — Move providers to `components/providers/`
-- [ ] Step 7 — Create auth Route Handlers under `app/api/auth/`
-- [ ] Step 8 — Update client fetch calls to relative URLs
-- [ ] Step 9 — Migrate all routes to `app/` pages
-- [ ] Step 10 — Move `src/components/` → `components/`
-- [ ] Step 11 — Move `src/hooks/` → `hooks/`
+- [x] Step 1 — Install Next.js, add scripts
+  - `next` added via pnpm; `dev`, `build`, `start` scripts point to Next.js; Vite scripts kept as `dev:vite` / `build:vite` during transition.
+- [x] Step 2 — Create `next.config.ts`
+  - Created at project root with `serverActions.allowedOrigins` for localhost.
+- [x] Step 3 — Update `tsconfig.json`
+  - Replaced Vite-oriented config with Next.js-compatible settings. Added `@/components/*` and `@/app/*` path aliases alongside existing `@/*` (still pointing to `./src/*` during migration) and `@lib/*`.
+- [x] Step 4 — Move `styles.css` → `app/globals.css`
+  - Copied verbatim; updated `@source` directives to include `../app` and `../components` in addition to `../src`.
+- [x] Step 5 — Create `app/layout.tsx`
+  - Root layout wraps children in `QueryProvider → WalletProvider → AuthProvider`. Loads Cinzel + Inter from `next/font/google`. Added minimal `app/page.tsx` placeholder (to be replaced in Step 9).
+- [x] Step 6 — Move providers to `components/providers/`
+  - `components/providers/auth-provider.tsx` — rewrote imports to use relative `/api/auth/me` and `/api/auth/logout` fetches instead of TanStack `.functions.ts` files. Added `"use client"`.
+  - `components/providers/wallet-provider.tsx` — replaced `import.meta.env.VITE_SOLANA_RPC_URL` with `process.env.NEXT_PUBLIC_SOLANA_RPC_URL`. Added `"use client"`.
+  - `components/providers/query-provider.tsx` — new file. Added `"use client"`.
+  - `components/ui/sonner.tsx` — copied from `src/components/ui/sonner.tsx` and added `"use client"` directive.
+- [x] Step 7 — Create auth Route Handlers under `app/api/auth/`
+  - `app/api/auth/login/route.ts` — POST: calls `loginPlayerAction`, sets session cookie, returns player JSON.
+  - `app/api/auth/claim-username/route.ts` — POST: calls `claimUsernameAction`, returns updated player JSON.
+  - `app/api/auth/gate/route.ts` — GET: calls `gateCheckServer`, returns `{ ok, stage }`.
+  - `app/api/auth/me/route.ts` — GET: reads session cookie via `getSession`, returns player or 401.
+  - `app/api/auth/logout/route.ts` — POST: delegates to `logoutServer` (clears cookie), returns 200.
+- [x] Step 8 — Update client fetch calls to relative URLs
+  - All five `.functions.ts` files (`-login`, `-claim-username`, `-gate`, `-me`, `-logout`) had `API_BASE = import.meta.env.APP_API_URL ?? "http://localhost:8787"` replaced with `API_BASE = ""` so all fetches are now relative-path calls.
+- [x] Step 9 — Migrate all routes to `app/` pages
+  - `app/page.tsx` — landing page (from `src/routes/index.tsx`): removed `createFileRoute`, TanStack `Link` → `next/link`, `useNavigate` → `useRouter`.
+  - `app/login/page.tsx` — login / wallet-connect flow (from `src/routes/login.tsx`): same router swap, added `"use client"`.
+  - `app/docs/page.tsx` — documentation page (from `src/routes/docs.tsx`): `"use client"`, router swapped.
+  - `app/game/layout.tsx` — auth guard: server component that reads the session cookie via `getSession`; redirects to `/login` when unauthenticated.
+  - `app/game/page.tsx` — main dashboard (from `src/routes/game/index.tsx`): `"use client"`, all TanStack router imports replaced.
+  - `app/game/battles/page.tsx` — battles page (from `src/routes/game/battles.tsx`).
+  - `app/game/leaderboard/page.tsx` — leaderboard page (from `src/routes/game/leaderboard.tsx`).
+  - `app/game/logs/page.tsx` — activity logs page (from `src/routes/game/logs.tsx`).
+  - `app/game/inventory/page.tsx` — inventory hub (from `src/routes/game/inventory.tsx`).
+  - `app/game/quests/page.tsx` — daily missions page (from `src/routes/game/quests.tsx`).
+  - `app/game/market/page.tsx` — marketplace (from `src/routes/game/market.tsx`).
+  - `app/game/abyss/page.tsx` — trench boss carousel (from `src/routes/game/abyss.tsx`).
+- [x] Step 10 — Move `src/components/` → `components/`
+  - All `src/components/ui/*.tsx` files copied to `components/ui/` (44 files; `button.tsx` and `sonner.tsx` already present were skipped).
+  - `components/game/GameShell.tsx` — rewrote `Link`/`useNavigate` from TanStack → `next/link` and `useRouter`/`usePathname` from `next/navigation`; active-link detection uses `usePathname`; `useAuth` import updated to `@/components/providers/auth-provider`; added `"use client"`.
+  - `components/game/ShopDialog.tsx` — replaced Vite asset imports with `/assets/` public paths; swapped `<img>` for `next/image`; added `"use client"`.
+  - `components/markdown-renderer.tsx` — copied verbatim (no router or browser APIs; server-component safe).
+- [x] Step 11 — Move `src/hooks/` → `hooks/`
+  - `hooks/use-mobile.tsx` — copied with `"use client"` directive added.
 - [ ] Step 12 — (Optional) Replace fetch with Server Actions
-- [ ] Step 13 — Remove Vite artifacts
-- [ ] Step 14 — Update `.env.example`
+- [x] Step 13 — Remove Vite artifacts
+  - Deleted: `vite.config.ts`, `src/main.tsx`, `src/router.tsx`, `src/routeTree.gen.ts`.
+  - Deleted: all of `src/routes/` (all pages now live in `app/`), all of `src/providers/` (now in `components/providers/`).
+  - Removed `dev:vite`, `build:vite`, `preview` scripts from `package.json`.
+  - Removed from `package.json` dependencies/devDependencies: `@tailwindcss/vite`, `@vitejs/plugin-react`, `vite`, `vite-tsconfig-paths`, `@tanstack/router-plugin`, `@tanstack/router-devtools`.
+- [x] Step 14 — Update `.env.example`
+  - Renamed copy instruction to `.env.local` (Next.js convention).
+  - Replaced `VITE_SOLANA_RPC_URL` with `NEXT_PUBLIC_SOLANA_RPC_URL`.
+  - Replaced `APP_WS_URL` with `NEXT_PUBLIC_WS_URL`.
+  - Removed `APP_API_URL` and `API_PORT` (auth now handled by Next.js Route Handlers; no separate Express API port needed for auth).
