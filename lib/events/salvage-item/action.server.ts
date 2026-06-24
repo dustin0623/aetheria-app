@@ -16,9 +16,9 @@ import { Types } from "mongoose";
 import { connectDatabase } from "../../config/database";
 import { salvageValue } from "../../modules/nft/crate-loot";
 import {
-  ItemModel,
-  SalvageLogModel,
-} from "../../modules/nft/models.server";
+  findItemForSalvage,
+  insertSalvageLog,
+} from "../../modules/nft/repository.server";
 import { PlayerModel } from "../../modules/players/model.server";
 
 export interface SalvageItemInput {
@@ -54,35 +54,7 @@ export async function execute(
   if (!player) return { status: "unknown-player" };
   if (player.accessRevoked) return { status: "access-revoked" };
 
-  const salvaged = await ItemModel.findOneAndUpdate(
-    {
-      _id: new Types.ObjectId(input.itemId),
-      owner: input.wallet,
-      equipped: false,
-      salvaged: false,
-      "market.listed": false,
-    } as Record<string, unknown>,
-    {
-      $set: {
-        salvaged: true,
-        owner: null,
-        equipped: false,
-      },
-    },
-    { new: true },
-  ).lean<{
-    item_number: number;
-    rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
-    type: "avatar" | "armor" | "weapon" | "special" | "ship";
-    attributes: {
-      damage: number;
-      defense: number;
-      engineering: number;
-      dodge: number;
-      crit: number;
-      luck: number;
-    };
-  }>();
+  const salvaged = await findItemForSalvage(input.itemId, input.wallet);
 
   if (!salvaged) return { status: "item-not-salvageable" };
 
@@ -94,7 +66,7 @@ export async function execute(
     { new: true },
   ).lean<{ biolumen: number }>();
 
-  await SalvageLogModel.create({
+  await insertSalvageLog({
     requestId: input.requestId,
     wallet: input.wallet,
     item_number: salvaged.item_number,

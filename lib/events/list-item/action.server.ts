@@ -22,12 +22,19 @@ import {
   type ListingKind,
 } from "../../modules/marketplace/logic";
 import {
-  ConsumableModel,
-  MarketplaceLogModel,
-} from "../../modules/marketplace/models.server";
-import { ItemModel } from "../../modules/nft/models.server";
+  findConsumableStack,
+  setConsumableListing,
+} from "../../modules/marketplace/consumables.repository.server";
+import { insertMarketplaceLog } from "../../modules/marketplace/marketplace-logs.repository.server";
+import {
+  findRawItemListing,
+  listItem,
+} from "../../modules/nft/repository.server";
 import { PlayerModel } from "../../modules/players/model.server";
-import { RelicModel } from "../../modules/quests/models.server";
+import {
+  findRelicStack,
+  setRelicListing,
+} from "../../modules/quests/repository.server";
 
 export interface ListItemInput {
   requestId: string;
@@ -87,38 +94,24 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
       ? { _id: new Types.ObjectId(input.refId) }
       : { item_number: Number(input.refId) };
 
-    const updated = await ItemModel.findOneAndUpdate(
-      {
-        ...filter,
-        owner: input.wallet,
-        equipped: false,
-        salvaged: false,
-        burnt: false,
-        "market.listed": false,
-      } as Record<string, unknown>,
-      {
-        $set: {
-          "market.listed": true,
-          "market.price": input.unitPrice,
-          "market.seller": input.wallet,
-          "market.created": now,
-        },
-        $inc: { version: 1 },
-      },
-      { new: true },
-    ).lean<{ item_number: number }>();
+    const updated = await listItem(
+      filter as Record<string, unknown>,
+      input.wallet,
+      input.unitPrice,
+      now,
+    );
     if (!updated) {
       // Differentiate not-found vs equipped/salvaged for clearer UI.
-      const raw = await ItemModel.findOne({
-        ...filter,
-        owner: input.wallet,
-      }).lean<{ equipped: boolean; salvaged: boolean; market: { listed: boolean } }>();
+      const raw = await findRawItemListing(
+        filter as Record<string, unknown>,
+        input.wallet,
+      );
       if (!raw) return { status: "not-found" };
       if (raw.equipped || raw.salvaged) return { status: "equipped-or-salvaged" };
       if (raw.market.listed) return { status: "already-listed" };
       return { status: "not-found" };
     }
-    await MarketplaceLogModel.create({
+    await insertMarketplaceLog({
       requestId: input.requestId,
       action: "list",
       kind: "item",
@@ -130,8 +123,6 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
       total: input.unitPrice,
       fee: 0,
       time: new Date(now),
-    }).catch((err: { code?: number }) => {
-      if (err?.code !== 11000) throw err;
     });
     return {
       status: "ok",
@@ -143,11 +134,9 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
   }
 
   // ----- relic / consumable: reserve up to qty into market.amount -----
-  const Model = input.kind === "relic" ? RelicModel : ConsumableModel;
-  const row = await Model.findOne({
-    wallet: input.wallet,
-    type: input.refId,
-  }).lean<{ amount: number; market: { listed: boolean; amount: number } }>();
+  const findStack = input.kind === "relic" ? findRelicStack : findConsumableStack;
+  const setListing = input.kind === "relic" ? setRelicListing : setConsumableListing;
+  const row = await findStack(input.wallet, input.refId);
   if (!row || row.amount <= 0) return { status: "not-found" };
 
   const baseListed = row.market.listed ? row.market.amount : 0;
@@ -156,21 +145,9 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
     return { status: "below-floor" };
   }
 
-  await Model.updateOne(
-    { wallet: input.wallet, type: input.refId },
-    {
-      $set: {
-        "market.listed": true,
-        "market.amount": targetAmount,
-        "market.price": input.unitPrice,
-        "market.seller": input.wallet,
-        "market.created": now,
-      },
-      $inc: { version: 1 },
-    },
-  );
+  await setListing(input.wallet, input.refId, input.unitPrice, targetAmount, now);
 
-  await MarketplaceLogModel.create({
+  await insertMarketplaceLog({
     requestId: input.requestId,
     action: "list",
     kind: input.kind,
@@ -182,8 +159,6 @@ export async function execute(rawInput: unknown): Promise<ListItemResult> {
     total: input.unitPrice * targetAmount,
     fee: 0,
     time: new Date(now),
-  }).catch((err: { code?: number }) => {
-    if (err?.code !== 11000) throw err;
   });
 
   return {

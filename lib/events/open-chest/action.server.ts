@@ -31,12 +31,13 @@ import {
 } from "../../modules/nft/crate-loot";
 import { generateRandomNumber } from "../../modules/rng/logic";
 import {
-  CrateModel,
-  ItemCountModel,
-  ItemModel,
-  ItemTemplateModel,
-  NftMintModel,
-} from "../../modules/nft/models.server";
+  burnCrate,
+  countItemsById,
+  createItem,
+  findItemTemplateById,
+  insertNftMint,
+  nextItemNumber,
+} from "../../modules/nft/repository.server";
 import { PlayerModel } from "../../modules/players/model.server";
 
 export interface OpenChestInput {
@@ -84,16 +85,7 @@ export async function execute(input: OpenChestInput): Promise<OpenChestResult> {
   if (player.accessRevoked) return { status: "access-revoked" };
 
   // Atomic burn: claim ownership of the chest in one update.
-  const burnt = await CrateModel.findOneAndUpdate(
-    {
-      _id: new Types.ObjectId(input.crateId),
-      owner: input.wallet,
-      burnt: false,
-      "market.listed": false,
-    } as Record<string, unknown>,
-    { $set: { burnt: true, owner: null, equipped: false } },
-    { new: true },
-  ).lean<{ rarity: CrateRarity }>();
+  const burnt = await burnCrate(input.crateId, input.wallet);
 
   if (!burnt) return { status: "chest-not-found" };
   const crateRarity = burnt.rarity;
@@ -109,31 +101,19 @@ export async function execute(input: OpenChestInput): Promise<OpenChestResult> {
     const rarity = rollItemRarity(crateRarity, baseRoll);
     const id = pickTemplateId(type, rng);
 
-    const template = await ItemTemplateModel.findOne({ id }).lean<{
-      id: number;
-      name: string;
-      description: string;
-      image: string | null;
-      edition: string;
-      max_supply: number;
-    }>();
+    const template = await findItemTemplateById(id);
     if (!template) continue; // template missing → reroll
 
-    const print = (await ItemModel.countDocuments({ id })) + 1;
+    const print = (await countItemsById(id)) + 1;
     if (print > template.max_supply) continue;
 
     const attrs = rollItemAttributes(type, rarity, rng);
     if (attrs.att_count < attrs.rarity_index) continue;
 
     // Reserve a serialised item_number.
-    const counter = await ItemCountModel.findOneAndUpdate(
-      { supply: "total" },
-      { $inc: { count: 1 } },
-      { new: true, upsert: true },
-    ).lean<{ count: number }>();
-    const item_number = counter?.count ?? 1;
+    const item_number = await nextItemNumber();
 
-    await ItemModel.create({
+    await createItem({
       item_number,
       id: template.id,
       name: template.name,
@@ -145,16 +125,10 @@ export async function execute(input: OpenChestInput): Promise<OpenChestResult> {
       owner: input.wallet,
       type,
       rarity,
-      equipped: false,
-      burnt: false,
-      salvaged: false,
       attributes: attrs.attributes,
-      chainMint: null,
-      level: 1,
-      version: 1,
     });
 
-    await NftMintModel.create({
+    await insertNftMint({
       requestId: input.requestId,
       item_number,
       id: template.id,

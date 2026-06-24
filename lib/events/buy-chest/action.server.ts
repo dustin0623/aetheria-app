@@ -18,13 +18,13 @@
  * starts over (matches TerraCore's behaviour from the spec).
  */
 import { connectDatabase } from "../../config/database";
-import { creditRevenue } from "../../modules/leaderboard/models.server";
+import { creditRevenue } from "../../modules/leaderboard/revenue-treasury.repository.server";
 import {
-  CrateCountModel,
-  CrateModel,
-  NftDropModel,
-  PriceFeedModel,
-} from "../../modules/nft/models.server";
+  createCrate,
+  findLivePriceFeed,
+  insertNftDrop,
+  nextCrateNumber,
+} from "../../modules/nft/repository.server";
 import {
   isPurchasable,
   quoteChest,
@@ -64,10 +64,7 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
 
   await connectDatabase();
 
-  const feed = await PriceFeedModel.findOne({ key: "live" }).lean<{
-    price: number;
-    scrap_usd: number;
-  }>();
+  const feed = await findLivePriceFeed();
   const price = quoteChest(rarity, {
     price: feed?.price ?? 1000,
     scrap_usd: feed?.scrap_usd ?? 0.0001,
@@ -93,31 +90,22 @@ export async function execute(input: BuyChestInput): Promise<BuyChestResult> {
     };
   }
 
-  // Bump global crate counter — `findOneAndUpdate` with $inc returns the
-  // new value, giving us a serialised item_number.
-  const counter = await CrateCountModel.findOneAndUpdate(
-    { supply: "total" },
-    { $inc: { count: 1 } },
-    { new: true, upsert: true },
-  ).lean<{ count: number }>();
-  const item_number = counter?.count ?? 1;
+  // Bump global crate counter — serialised item_number via repository.
+  const item_number = await nextCrateNumber();
 
   const name =
     rarity.charAt(0).toUpperCase() + rarity.slice(1) + " Sealed Chest";
 
-  await CrateModel.create({
+  await createCrate({
     item_number,
     name,
     rarity,
     owner: input.wallet,
     image: `ipfs://mareth/chest/${rarity}.png`,
-    equipped: false,
-    burnt: false,
     source: "purchase",
-    chainMint: null,
   });
 
-  await NftDropModel.create({
+  await insertNftDrop({
     requestId: input.requestId,
     item_number,
     name,
