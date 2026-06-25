@@ -359,13 +359,34 @@ export default function LoginPage() {
               </div>
 
               <div className="flex flex-col items-center gap-4 pt-6">
-                <div className="flex w-full items-center gap-4 opacity-30">
-                  <div className="h-px flex-1 bg-gradient-to-r from-transparent to-muted-foreground" />
-                  <span className="font-display text-[10px] uppercase tracking-[0.3em]">
-                    Or just explore
+                <div className="flex w-full items-center gap-4">
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                    Or
                   </span>
-                  <div className="h-px flex-1 bg-gradient-to-l from-transparent to-muted-foreground" />
+                  <div className="h-px flex-1 bg-gradient-to-l from-transparent to-white/10" />
                 </div>
+
+                {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && (
+                  <Link
+                    href="/game"
+                    className="group relative flex w-full items-center justify-center gap-2 rounded-xl border border-pearl/30 bg-pearl/5 py-4 font-display text-sm font-bold tracking-widest text-pearl transition-all hover:border-pearl/60 hover:bg-pearl/10 hover:text-pearl"
+                  >
+                    <svg
+                      className="h-4 w-4 opacity-70 transition-transform group-hover:translate-x-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    VIEW DEMO
+                  </Link>
+                )}
+
                 <Link
                   href="/"
                   className="group flex items-center gap-2 font-display text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-glow"

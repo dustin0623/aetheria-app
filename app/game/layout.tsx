@@ -13,14 +13,16 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { execute as getPlayerSession } from "@lib/events/get-player-session/action.server";
 
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export default async function GameLayout({ children }: { children: ReactNode }) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("mareth_session")?.value;
-
-  const result = await getPlayerSession(token);
-
-  if (result.status !== "ok") {
-    redirect("/login");
+  if (!DEMO_MODE) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("mareth_session")?.value;
+    const result = await getPlayerSession(token);
+    if (result.status !== "ok") {
+      redirect("/login");
+    }
   }
 
   return <>{children}</>;
