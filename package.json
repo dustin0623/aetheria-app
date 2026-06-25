@@ -13,7 +13,7 @@
     "server:ws": "tsx server/aetheria-smart-contract/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "arch-lint": "node scripts/arch-lint.mjs",
+    "arch-lint": "node scripts/arch-lint.mjs --strict",
     "format": "prettier --write ."
   },
   "dependencies": {

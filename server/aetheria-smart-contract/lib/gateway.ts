@@ -9,8 +9,8 @@
  * The actual `ws.WebSocketServer` wiring is deferred to `index.ts` so
  * this file stays import-cheap and unit-testable.
  */
-import { verifySession } from "../../../lib/modules/auth/session-token.server";
-import { SESSION_COOKIE_NAME } from "../../../lib/modules/auth/session-cookie.server";
+import { verifySession } from "../../../lib/shared/auth/session-token.server";
+import { SESSION_COOKIE_NAME } from "../../../lib/shared/auth/session-cookie.server";
 import { ctx, type ConnectionState } from "../context";
 import { handleRawFrame } from "./handlers";
 

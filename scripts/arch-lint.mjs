@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
- * Architecture lint — measures violations of the canonical architecture
- * defined in docs/nextjs-architecture.md.
+ * Architecture lint — CI gate enforcing the canonical layer rules defined in
+ * docs/nextjs-architecture.md. Runs as `pnpm arch-lint` (--strict by default).
  *
- * It does NOT fail the build (yet). It walks the source tree and prints a
- * count for each forbidden pattern so progress through the remediation plan
- * (docs/architecture-fix-plan.md) is measurable.
+ * All 5 categories were driven to 0 during the Phase 0–7 remediation plan
+ * (docs/architecture-fix-plan.md). Any future violation fails the process.
  *
  * Categories:
  *   1. process.env read outside lib/config/config.ts
  *   2. model imports (*model.server / *models.server) outside repository.server.ts
  *   3. repository imports inside app/, components/, server/
+ *   4. stale lib/modules/auth/ imports (auth moved to lib/shared/auth/ in Phase 4)
+ *   5. imports from deleted legacy multi-collection folder roots (Phase 6)
  *
- * Usage:  node scripts/arch-lint.mjs
- * Exit code is always 0 unless --strict is passed, in which case a non-zero
- * total fails the process (useful as a CI guard once counts reach 0).
+ * Usage:  node scripts/arch-lint.mjs [--strict]
+ * --strict causes a non-zero exit on any violation (enabled by default in package.json).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -64,6 +64,15 @@ const MODEL_IMPORT_RE = /from\s+['"][^'"]*models?\.server['"]/;
 const repoImportHits = [];
 const REPO_IMPORT_RE = /from\s+['"][^'"]*repository\.server['"]/;
 const CALLER_PREFIXES = ["app/", "components/", "server/"];
+// ── Category 4: stale lib/modules/auth/ imports (moved to lib/shared/auth/) ─
+const staleAuthHits = [];
+const STALE_AUTH_RE = /from\s+['"][^'"]*(?:modules\/auth|@lib\/modules\/auth)[^'"]*['"]/;
+// ── Category 5: imports from deleted legacy multi-collection folders ─────────
+//    nft/, quests/, marketplace/ were split into single-collection modules in
+//    Phase 3 and their root model/repository files deleted in Phase 6.
+const legacyFolderHits = [];
+const LEGACY_FOLDER_RE =
+  /from\s+['"][^'"]*modules\/(?:nft|quests|marketplace)\/(?:models?|repository)\.server['"]/;
 
 for (const file of files) {
   const rel = toRel(file);
@@ -100,6 +109,16 @@ for (const file of files) {
     if (REPO_IMPORT_RE.test(line) && CALLER_PREFIXES.some((p) => rel.startsWith(p))) {
       repoImportHits.push(`${rel}:${ln}`);
     }
+
+    // 4. stale modules/auth/ imports (auth relocated to shared/auth/ in Phase 4)
+    if (STALE_AUTH_RE.test(line)) {
+      staleAuthHits.push(`${rel}:${ln}`);
+    }
+
+    // 5. imports from deleted legacy multi-collection root files
+    if (LEGACY_FOLDER_RE.test(line)) {
+      legacyFolderHits.push(`${rel}:${ln}`);
+    }
   });
 }
 
@@ -115,8 +134,15 @@ console.log("══════════════════════�
 report("1. process.env outside config.ts", envHits);
 report("2. model imports outside repository.server.ts", modelImportHits);
 report("3. repository imports in app/ components/ server/", repoImportHits);
+report("4. stale lib/modules/auth/ imports (use lib/shared/auth/)", staleAuthHits);
+report("5. imports from deleted legacy nft/quests/marketplace/ root files", legacyFolderHits);
 
-const total = envHits.length + modelImportHits.length + repoImportHits.length;
+const total =
+  envHits.length +
+  modelImportHits.length +
+  repoImportHits.length +
+  staleAuthHits.length +
+  legacyFolderHits.length;
 console.log("\n────────────────────────────────────────────────────────");
 console.log(` TOTAL violations: ${total}`);
 console.log("────────────────────────────────────────────────────────");

@@ -1,5 +1,5 @@
 /**
- * Phase 5 — Server-Function Event Dispatcher.
+ * Server-Function Event Dispatcher.
  *
  * Every server function ends by calling `dispatch(event, requestId, payload)`.
  * The dispatcher:
@@ -11,10 +11,10 @@
  *   3. Runs the handler, then writes the final status + result back to
  *      the event-log row.
  *
- * Handlers live in `lib/events/<event>/action.server.ts` and export an
- * `execute(input)` function. They are registered here lazily (dynamic
- * import) so this module stays import-cheap for the Cloudflare Worker
- * SSR bundle.
+ * Canonical event file: `lib/events/<event>/action.server.ts` (Phase 6
+ * naming convention). Each handler exports a single `execute(input)`
+ * function. Handlers are registered lazily (dynamic import) so this
+ * module stays import-cheap for the Cloudflare Worker SSR bundle.
  */
 import {
   completeEvent,

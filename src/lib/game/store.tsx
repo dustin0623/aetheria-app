@@ -20,11 +20,11 @@ import {
   TRENCH_NAMES,
   TRENCH_COOLDOWN_MS,
   type TrenchName,
-} from "@lib/modules/hunts/logic";
+} from "@lib/modules/hunt-logs/logic";
 import {
   checkRaidPrereqs,
   resolveRaid,
-} from "@lib/modules/combat/logic";
+} from "@lib/modules/battle-logs/logic";
 import { useAuth } from "@/components/providers/auth-provider";
 
 import { DEMO_PROFILE, buildInitialRaw, deriveView } from "./derive";

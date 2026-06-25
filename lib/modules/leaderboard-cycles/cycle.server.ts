@@ -19,7 +19,7 @@ import { config } from "../../config/config";
 import {
   creditMarketplaceTreasury,
   drainMarketplaceTreasury,
-} from "../marketplace/marketplace-treasury.repository.server";
+} from "../marketplace-treasury/repository.server";
 import { sendPearlFromLeaderboardTreasury } from "../treasury/repository.server";
 import {
   CATEGORIES,
